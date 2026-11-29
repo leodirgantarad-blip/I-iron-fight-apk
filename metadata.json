@@ -1,0 +1,6 @@
+{
+  "name": "IRON FIGHT",
+  "description": "2D 16-bit SNES-inspired Fantasy Action RPG with offline adventure and LAN co-op.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
