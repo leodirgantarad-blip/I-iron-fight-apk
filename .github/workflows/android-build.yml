@@ -19,21 +19,27 @@ jobs:
         java-version: '17'
         distribution: 'temurin'
 
+    # 1. Membuat debug keystore otomatis
+    - name: Generate Debug Keystore
+      run: |
+        mkdir -p ~/.android
+        keytool -genkey -v -keystore ~/.android/debug.keystore \
+        -storepass android -alias androiddebugkey -keypass android \
+        -keyalg RSA -keysize 2048 -validity 10000 \
+        -dname "CN=Android Debug,O=Android,C=US"
+
+    # 2. Mengembalikan google-services.json dari secrets
+    - name: Decode google-services.json
+      run: printf "%s" "${{ secrets.GOOGLE_SERVICES_JSON }}" | base64 -d > app/google-services.json
+
     - name: Generate Gradle Wrapper if missing
       run: gradle wrapper
 
     - name: Grant execute permission for gradlew
       run: chmod +x gradlew
 
-    # Opsi A: Pakai @v4 (Direkomendasikan)
     - name: Setup Android SDK
       uses: android-actions/setup-android@v4
-      
-    # Opsi B: Pakai @v3 dengan packages (Hapus tanda # jika ingin pakai opsi ini)
-    # - name: Setup Android SDK
-    #   uses: android-actions/setup-android@v3
-    #   with:
-    #     packages: 'platform-tools'
 
     - name: Build Debug APK
       run: ./gradlew assembleDebug
