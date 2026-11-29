@@ -19,7 +19,6 @@ jobs:
         java-version: '17'
         distribution: 'temurin'
 
-    # 1. Membuat debug keystore otomatis
     - name: Generate Debug Keystore
       run: |
         mkdir -p ~/.android
@@ -28,9 +27,12 @@ jobs:
         -keyalg RSA -keysize 2048 -validity 10000 \
         -dname "CN=Android Debug,O=Android,C=US"
 
-    # 2. Mengembalikan google-services.json dari secrets
+    # Perbaikan: Gunakan printf dan base64 -di
     - name: Decode google-services.json
-      run: printf "%s" "${{ secrets.GOOGLE_SERVICES_JSON }}" | base64 -d > app/google-services.json
+      run: printf "%s" "${{ secrets.GOOGLE_SERVICES_JSON }}" | base64 -di > app/google-services.json
+
+    - name: Fix google-services.json permissions
+      run: chmod 644 app/google-services.json
 
     - name: Generate Gradle Wrapper if missing
       run: gradle wrapper
