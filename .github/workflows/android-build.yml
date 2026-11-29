@@ -27,10 +27,12 @@ jobs:
         -keyalg RSA -keysize 2048 -validity 10000 \
         -dname "CN=Android Debug,O=Android,C=US"
 
+    # Perbaikan: Gunakan environment variable dan base64 -di
     - name: Decode google-services.json
-      run: printf "%s" "${{ secrets.GOOGLE_SERVICES_JSON }}" | base64 -di > app/google-services.json
+      env:
+        GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+      run: echo "$GOOGLE_SERVICES_JSON" | base64 -di > app/google-services.json
 
-    # Langkah BARU: Validasi file JSON sebelum build
     - name: Validate google-services.json
       run: |
         if ! jq empty app/google-services.json 2>/dev/null; then
