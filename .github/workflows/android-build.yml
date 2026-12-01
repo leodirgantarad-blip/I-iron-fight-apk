@@ -2,14 +2,17 @@ name: Build IRON FIGHT APK
 
 on:
   push:
-    branches: [ "main", "master" ]
+    branches:
+      - main
+      - master
   workflow_dispatch:
 
 permissions:
   contents: write
 
 jobs:
-  build:
+  build-apk:
+    name: Build Latest Debug APK
     runs-on: ubuntu-latest
 
     steps:
@@ -22,24 +25,19 @@ jobs:
           java-version: '21'
           distribution: 'temurin'
 
-      - name: Configure Android SDK Licenses & Platform 36.1
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK Platform 36.1 & Build Tools 36.0.0
         run: |
-          SDK_DIR="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
-          echo "Using Android SDK at: $SDK_DIR"
-          mkdir -p "$SDK_DIR/licenses"
-          printf "24333f8a63b6825ea9c5514f83c2829b004d1fee\nd56f5187479451eabf01fb78af6dfcb131a6481e\n8933bad161af4178b1185d1a37fbf41ea5269c55\n" > "$SDK_DIR/licenses/android-sdk-license"
-          printf "84831b9409646a918e30573bab4c9c91346d8abd\n" > "$SDK_DIR/licenses/android-sdk-preview-license"
-          SDKMGR="$(find "$SDK_DIR/cmdline-tools" -name sdkmanager 2>/dev/null | head -n 1 || true)"
-          if [ -n "$SDKMGR" ]; then
-            yes | "$SDKMGR" --licenses > /dev/null 2>&1 || true
-            "$SDKMGR" "platforms;android-36.1" "build-tools;36.0.0" || true
-          fi
+          yes | sdkmanager --licenses > /dev/null 2>&1 || true
+          sdkmanager --install "platform-tools" "platforms;android-36.1" "build-tools;36.0.0"
 
       - name: Prepare Debug Keystore
         run: |
           if [ ! -f debug.keystore ]; then
             if [ -f debug.keystore.base64 ]; then
-              base64 -d debug.keystore.base64 > debug.keystore
+              tr -d '\r\n' < debug.keystore.base64 | base64 -d > debug.keystore
             else
               keytool -genkeypair -v -keystore debug.keystore \
                 -storepass android -alias androiddebugkey -keypass android \
@@ -48,44 +46,49 @@ jobs:
             fi
           fi
 
-      - name: Cache Gradle Packages
-        uses: actions/cache@v4
+      - name: Set up Gradle 9.3.1
+        uses: gradle/actions/setup-gradle@v4
         with:
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-            /tmp/gradle-9.3.1
-          key: ${{ runner.os }}-gradle-9.3.1-${{ hashFiles('**/*.gradle*', '**/libs.versions.toml') }}
-          restore-keys: |
-            ${{ runner.os }}-gradle-9.3.1-
+          gradle-version: '9.3.1'
 
-      - name: Install Gradle 9.3.1
+      - name: Run Core Unit Tests
+        run: gradle :app:testDebugUnitTest --tests "com.example.ExampleUnitTest" --no-daemon
+
+      - name: Build Latest APK (assembleDebug)
+        id: build_apk
         run: |
-          if [ ! -x /tmp/gradle-9.3.1/gradle-9.3.1/bin/gradle ]; then
-            curl -sSL https://services.gradle.org/distributions/gradle-9.3.1-bin.zip -o /tmp/gradle-9.3.1.zip
-            unzip -q -o /tmp/gradle-9.3.1.zip -d /tmp/gradle-9.3.1
+          gradle :app:assembleDebug --no-daemon --stacktrace
+          APP_VERSION=$(grep -E 'versionName\s*=' app/build.gradle.kts | head -n 1 | sed -E 's/.*"([^"]+)".*/\1/')
+          APP_VERSION="${APP_VERSION:-1.1.0}"
+          APK_SOURCE="app/build/outputs/apk/debug/app-debug.apk"
+          if [ ! -f "$APK_SOURCE" ]; then
+            echo "ERROR: APK output not found at $APK_SOURCE"
+            exit 1
           fi
-
-      - name: Build IRON FIGHT APK
-        run: |
-          /tmp/gradle-9.3.1/gradle-9.3.1/bin/gradle :app:assembleDebug --no-daemon --stacktrace \
-            -Dorg.gradle.jvmargs="-Xmx3g -Dfile.encoding=UTF-8"
-          cp app/build/outputs/apk/debug/app-debug.apk IRON-FIGHT-debug.apk
-          ls -lh IRON-FIGHT-debug.apk
+          APK_OUT="IRON-FIGHT-v${APP_VERSION}-debug.apk"
+          cp "$APK_SOURCE" "$APK_OUT"
+          echo "app_version=$APP_VERSION" >> "$GITHUB_OUTPUT"
+          echo "apk_file=$APK_OUT" >> "$GITHUB_OUTPUT"
+          ls -lh "$APK_OUT"
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: IRON-FIGHT-APK
-          path: IRON-FIGHT-debug.apk
+          name: IRON-FIGHT-v${{ steps.build_apk.outputs.app_version }}-APK
+          path: ${{ steps.build_apk.outputs.apk_file }}
+          retention-days: 30
           if-no-files-found: error
 
       - name: Publish APK to GitHub Releases
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+        continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          TAG="v1.0-${{ github.run_number }}"
-          gh release create "$TAG" IRON-FIGHT-debug.apk \
-            --title "IRON FIGHT $TAG" \
-            --notes "Automated 16-bit ARPG Debug APK build (#${{ github.run_number }})" \
-            --latest || true
+          APP_VERSION="${{ steps.build_apk.outputs.app_version }}"
+          APK_FILE="${{ steps.build_apk.outputs.apk_file }}"
+          TAG="v${APP_VERSION}-build.${{ github.run_number }}"
+          gh release create "$TAG" "$APK_FILE" \
+            --title "IRON FIGHT v${APP_VERSION} (Build #${{ github.run_number }})" \
+            --notes "Automated APK build for IRON FIGHT v${APP_VERSION} (Commit: ${{ github.sha }})" \
+            --latest
