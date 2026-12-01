@@ -17,18 +17,18 @@ jobs:
 
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Set up JDK 21
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           java-version: '21'
           distribution: 'temurin'
 
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
 
-      - name: Install Android SDK Platform 36.1 & Build Tools 36.0.0
+      - name: Install Android SDK Platform 36.1 & Build Tools
         shell: bash
         run: |
           SDK_DIR="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
@@ -37,13 +37,21 @@ jobs:
           mkdir -p "$SDK_DIR/licenses"
           printf "24333f8a63b6825ea9c5514f83c2829b004d1fee\nd56f5187479451eabf01fb78af6dfcb131a6481e\n8933bad161af4178b1185d1a37fbf41ea5269c55\n" > "$SDK_DIR/licenses/android-sdk-license"
           printf "84831b9409646a918e30573bab4c9c91346d8abd\n" > "$SDK_DIR/licenses/android-sdk-preview-license"
-          SDKMGR="$(command -v sdkmanager || find "$SDK_DIR/cmdline-tools" -name sdkmanager -type f 2>/dev/null | head -n 1)"
+
+          SDKMGR="$(command -v sdkmanager || find "$SDK_DIR/cmdline-tools" -name sdkmanager -type f 2>/dev/null | head -n 1 || true)"
           if [ -z "$SDKMGR" ]; then
             echo "ERROR: sdkmanager not found in $SDK_DIR"
             exit 1
           fi
           (yes || true) | "$SDKMGR" --sdk_root="$SDK_DIR" --licenses > /dev/null 2>&1 || true
-          "$SDKMGR" --sdk_root="$SDK_DIR" --install "platform-tools" "platforms;android-36.1" "build-tools;36.0.0"
+          "$SDKMGR" --sdk_root="$SDK_DIR" --install "cmdline-tools;latest" "platform-tools" "build-tools;36.0.0"
+          SDKMGR="$(find "$SDK_DIR/cmdline-tools" -name sdkmanager -type f 2>/dev/null | sort -V | tail -n 1)"
+          (yes || true) | "$SDKMGR" --sdk_root="$SDK_DIR" --licenses > /dev/null 2>&1 || true
+          if [ ! -d "$SDK_DIR/platforms/android-36.1" ]; then
+            "$SDKMGR" --sdk_root="$SDK_DIR" --install "platforms;android-36.1" || \
+              "$SDKMGR" --sdk_root="$SDK_DIR" --channel=1 --install "platforms;android-36.1" || \
+              "$SDKMGR" --sdk_root="$SDK_DIR" --channel=2 --install "platforms;android-36.1"
+          fi
           ls -ld "$SDK_DIR/platforms/android-36.1" "$SDK_DIR/build-tools/36.0.0"
 
       - name: Prepare Debug & Release Keystores
@@ -92,7 +100,7 @@ jobs:
           echo "KEY_PASSWORD=$KEY_PASS" >> "$GITHUB_ENV"
 
       - name: Set up Gradle 9.3.1
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v6
         with:
           gradle-version: '9.3.1'
 
@@ -121,7 +129,12 @@ jobs:
           APK_NAME="IRON-FIGHT-v${APP_VERSION}.apk"
           APK_OUT="$OUT_DIR/$APK_NAME"
 
-          APKSIGNER="$ANDROID_HOME/build-tools/36.0.0/apksigner"
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)"
+          if [ -z "$APKSIGNER" ]; then
+            echo "ERROR: apksigner not found under $ANDROID_HOME/build-tools"
+            exit 1
+          fi
+
           "$APKSIGNER" sign \
             --ks "$KEYSTORE_PATH" \
             --ks-key-alias upload \
@@ -142,7 +155,7 @@ jobs:
           echo "out_dir=$OUT_DIR" >> "$GITHUB_OUTPUT"
 
       - name: Upload APK Artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: IRON-FIGHT-v${{ steps.build_apk.outputs.app_version }}-Release-APK
           path: |
@@ -162,6 +175,7 @@ jobs:
           SHA_PATH="${APK_PATH}.sha256"
           TAG="v${APP_VERSION}-build.${{ github.run_number }}"
           gh release create "$TAG" "$APK_PATH" "$SHA_PATH" \
+            --target "${{ github.sha }}" \
             --title "IRON FIGHT v${APP_VERSION} (Build #${{ github.run_number }})" \
             --notes "Release APK build (non-debuggable, APK Signature Scheme v2 + v3) for IRON FIGHT v${APP_VERSION}. Jika Google Play Protect memunculkan pemindaian aplikasi baru di Android 13-16, pilih Pindai / Tetap Instal." \
             --latest
