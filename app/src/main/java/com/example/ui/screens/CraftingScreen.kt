@@ -4,6 +4,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -116,7 +118,8 @@ fun CraftingScreen(
                             .fillMaxHeight()
                             .background(UiShadow.copy(alpha = 0.65f))
                             .border(2.dp, UiMediumBrown)
-                            .padding(10.dp),
+                            .padding(10.dp)
+                            .verticalScroll(rememberScrollState()),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         if (outputItem != null) {
@@ -170,10 +173,17 @@ fun CraftingScreen(
                             .background(UiShadow.copy(alpha = 0.65f))
                             .border(2.dp, UiGold)
                             .padding(10.dp),
-                        verticalArrangement = Arrangement.SpaceBetween,
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxWidth()
+                                .verticalScroll(rememberScrollState()),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
                             Text(if (isId) "KUALITAS HASIL" else "OUTPUT PREVIEW", style = MaterialTheme.typography.labelLarge, color = UiGold)
                             if (outputItem != null) {
                                 Text(

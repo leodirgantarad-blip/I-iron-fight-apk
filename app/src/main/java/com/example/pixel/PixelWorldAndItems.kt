@@ -1,6 +1,7 @@
 package com.example.pixel
 
 import androidx.compose.ui.graphics.ImageBitmap
+import com.example.model.Direction
 import com.example.model.ElementType
 import com.example.model.GameItem
 import com.example.model.ItemCategory
@@ -30,61 +31,143 @@ import com.example.pixel.PixelGrid.Companion.GOLD_MID
 import com.example.pixel.PixelGrid.Companion.GREEN_DARK
 import com.example.pixel.PixelGrid.Companion.GREEN_LIGHT
 import com.example.pixel.PixelGrid.Companion.GREEN_MID
+import com.example.pixel.PixelGrid.Companion.LIGHTNING_DARK
 import com.example.pixel.PixelGrid.Companion.LIGHTNING_LIGHT
 import com.example.pixel.PixelGrid.Companion.LIGHTNING_MID
 import com.example.pixel.PixelGrid.Companion.OUTLINE
 import com.example.pixel.PixelGrid.Companion.STEEL_DARK
 import com.example.pixel.PixelGrid.Companion.STEEL_LIGHT
 import com.example.pixel.PixelGrid.Companion.STEEL_MID
+import com.example.pixel.PixelGrid.Companion.WATER_HIGHLIGHT
 import com.example.pixel.PixelGrid.Companion.WHITE
 
 internal object PixelWorldAndItems {
 
     fun drawTile(type: TileType, variant: Int): ImageBitmap {
         val g = PixelGrid(32, 32)
+        val f = ((variant % 6) + 6) % 6
         when (type) {
             TileType.GRASS -> {
-                g.rect(0, 0, 32, 32, GREEN_MID)
-                g.rect((variant * 7) % 24 + 2, (variant * 11) % 24 + 2, 3, 2, GREEN_LIGHT)
-                g.rect((variant * 13 + 5) % 24 + 2, (variant * 5 + 9) % 24 + 2, 2, 3, GREEN_DARK)
+                // R2 clustered multi-tone grass
+                g.rect(0, 0, 32, 32, ColorHex.GRASS_BASE)
+                val ox = (f * 5) % 16
+                val oy = (f * 7) % 16
+                g.ellipse(8 + ox / 2, 10 + oy / 2, 6, 4, ColorHex.GRASS_LIGHT)
+                g.ellipse(22 - ox / 2, 22 - oy / 2, 5, 4, ColorHex.GRASS_DARK)
+                g.rect(4, 22, 3, 2, ColorHex.GRASS_HILIGHT)
+                g.rect(20, 6, 4, 2, ColorHex.GRASS_LIGHT)
+                g.px(14, 15, ColorHex.GRASS_DARK); g.px(15, 14, ColorHex.GRASS_HILIGHT)
+                g.px(26, 26, ColorHex.GRASS_DARK); g.px(6, 5, ColorHex.GRASS_HILIGHT)
             }
             TileType.GRASS_FLOWER -> {
-                g.rect(0, 0, 32, 32, GREEN_MID)
-                g.rect(6, 8, 3, 3, GOLD_LIGHT); g.px(7, 9, FIRE_MID)
-                g.rect(20, 18, 3, 3, WHITE); g.px(21, 19, BLUE_MID)
-                g.rect(12, 24, 2, 2, GREEN_DARK)
+                g.rect(0, 0, 32, 32, ColorHex.GRASS_BASE)
+                g.ellipse(16, 16, 10, 8, ColorHex.GRASS_LIGHT)
+                // White and yellow R2-style wildflowers
+                g.rect(6, 7, 3, 3, WHITE); g.px(7, 8, GOLD_LIGHT)
+                g.rect(21, 18, 3, 3, GOLD_LIGHT); g.px(22, 19, FIRE_MID)
+                g.rect(11, 24, 3, 2, WHITE); g.px(12, 24, BLUE_LIGHT)
+                g.px(7, 10, ColorHex.GRASS_DARK); g.px(22, 21, ColorHex.GRASS_DARK)
+            }
+            TileType.FOREST_FLOOR -> {
+                g.rect(0, 0, 32, 32, ColorHex.FOREST_BASE)
+                g.ellipse(10 + (f % 3) * 3, 12, 6, 4, ColorHex.FOREST_MID)
+                g.ellipse(22, 23, 5, 4, ColorHex.FOREST_SHADOW)
+                // Small fern blades & twigs
+                g.rect(6, 22, 4, 2, GREEN_MID); g.rect(7, 20, 2, 2, GREEN_LIGHT)
+                g.rect(19, 8, 5, 2, EARTH_DARK); g.px(25, 18, GOLD_MID)
+            }
+            TileType.BEACH_SAND -> {
+                g.rect(0, 0, 32, 32, ColorHex.SAND_LIGHT)
+                g.ellipse(12 + (f % 2) * 4, 14, 7, 4, ColorHex.SAND_MID)
+                g.rect(5, 24, 4, 2, ColorHex.SAND_DARK)
+                g.rect(22, 7, 4, 2, CREAM)
+                // Tiny seashell
+                g.rect(20, 22, 3, 2, WHITE); g.px(21, 21, FIRE_LIGHT)
             }
             TileType.DIRT_PATH -> {
+                // R2 dusty textured brown dirt path with grass edge flecks
                 g.rect(0, 0, 32, 32, EARTH_MID)
-                g.rect(4, 6, 4, 2, EARTH_LIGHT)
-                g.rect(18, 20, 5, 2, EARTH_DARK)
-                g.rect(11, 14, 3, 2, EARTH_LIGHT)
+                g.ellipse(10, 12, 6, 4, EARTH_LIGHT)
+                g.ellipse(22, 22, 5, 3, EARTH_DARK)
+                g.rect(5, 24, 3, 2, EARTH_LIGHT)
+                g.rect(23, 7, 4, 2, EARTH_LIGHT)
+                g.px(15, 16, BROWN_DARK); g.px(16, 16, BROWN_DARK)
+                if (f % 2 == 0) {
+                    g.px(2, 2, ColorHex.GRASS_BASE); g.px(29, 29, ColorHex.GRASS_BASE)
+                }
             }
             TileType.STONE_PATH -> {
                 g.rect(0, 0, 32, 32, STEEL_DARK)
                 g.rect(1, 1, 14, 14, STEEL_MID); g.rect(17, 1, 14, 14, STEEL_MID)
                 g.rect(1, 17, 14, 14, STEEL_MID); g.rect(17, 17, 14, 14, STEEL_MID)
-                g.rect(2, 2, 5, 2, STEEL_LIGHT); g.rect(18, 18, 6, 2, STEEL_LIGHT)
+                g.rect(2, 2, 6, 2, STEEL_LIGHT); g.rect(18, 18, 6, 2, STEEL_LIGHT)
+                g.rect(18, 3, 4, 2, STEEL_LIGHT); g.rect(3, 19, 5, 2, STEEL_LIGHT)
             }
             TileType.TREE -> {
-                g.rect(0, 0, 32, 32, GREEN_MID)
-                g.rect(12, 20, 8, 11, EARTH_DARK)
-                g.ellipse(16, 13, 13, 11, GREEN_DARK)
-                g.ellipse(15, 11, 10, 8, GREEN_MID)
-                g.ellipse(13, 8, 6, 4, GREEN_LIGHT)
+                // R2 lush rounded canopy tree with trunk & soft ground shadow
+                g.rect(0, 0, 32, 32, ColorHex.GRASS_BASE)
+                g.ellipse(16, 28, 9, 3, ColorHex.FOREST_SHADOW)
+                g.rect(12, 19, 8, 10, EARTH_DARK)
+                g.rect(14, 19, 3, 9, EARTH_MID)
+                g.ellipse(16, 13, 13, 11, OUTLINE)
+                g.ellipse(16, 13, 12, 10, ColorHex.FOREST_BASE)
+                g.ellipse(15, 11, 10, 8, ColorHex.GRASS_BASE)
+                g.ellipse(13, 8, 6, 4, ColorHex.GRASS_HILIGHT)
+                g.px(10, 14, ColorHex.GRASS_LIGHT); g.px(21, 15, ColorHex.FOREST_SHADOW)
             }
             TileType.ROCK -> {
-                g.rect(0, 0, 32, 32, GREEN_MID)
-                g.ellipse(16, 18, 11, 9, STEEL_DARK)
-                g.ellipse(15, 16, 9, 7, STEEL_MID)
-                g.rect(10, 12, 6, 3, STEEL_LIGHT)
+                // R2 clustered grey-brown boulders
+                g.rect(0, 0, 32, 32, ColorHex.GRASS_BASE)
+                g.ellipse(16, 25, 11, 4, ColorHex.FOREST_SHADOW)
+                g.ellipse(15, 18, 11, 8, OUTLINE)
+                g.ellipse(15, 18, 10, 7, STEEL_DARK)
+                g.ellipse(14, 16, 8, 5, STEEL_MID)
+                g.rect(9, 12, 7, 3, STEEL_LIGHT)
+                g.ellipse(23, 21, 5, 4, EARTH_DARK)
+                g.ellipse(22, 20, 3, 2, BROWN_LIGHT)
             }
             TileType.WATER -> {
+                // 6-frame smooth animated water waves
                 g.rect(0, 0, 32, 32, BLUE_MID)
-                val shift = (variant % 2) * 4
-                g.rect(4 + shift, 8, 8, 2, BLUE_LIGHT)
-                g.rect(16 - shift, 22, 9, 2, BLUE_LIGHT)
-                g.rect(2, 16, 6, 2, BLUE_DARK)
+                val shift = f * 5
+                for (row in 0..3) {
+                    val y = 4 + row * 8
+                    val rx = (shift + row * 9) % 32
+                    g.rect(rx % 24, y, 7, 2, BLUE_LIGHT)
+                    g.rect((rx + 2) % 26, y - 1, 3, 1, WHITE)
+                    g.rect((rx + 14) % 24, y + 3, 6, 2, BLUE_DARK)
+                }
+            }
+            TileType.SHORELINE_WATER -> {
+                // 6-frame animated beach shoreline waves with white foam surf
+                g.rect(0, 0, 32, 32, BLUE_MID)
+                val tide = when (f) {
+                    0 -> 0; 1 -> 1; 2 -> 2; 3 -> 2; 4 -> 1; else -> 0
+                }
+                g.rect(0, 0, 32, 6 + tide, ColorHex.SAND_LIGHT)
+                g.rect(0, 5 + tide, 32, 2, ColorHex.SAND_MID)
+                // Animated white surf line
+                g.rect(0, 7 + tide, 32, 2, WHITE)
+                g.rect((f * 5) % 22, 9 + tide, 10, 2, BLUE_LIGHT)
+                g.rect(((f * 5) + 16) % 24, 16 + tide, 8, 2, WHITE)
+                g.rect(((f * 4) + 6) % 22, 23, 9, 2, BLUE_LIGHT)
+                g.rect(((f * 3) + 18) % 24, 27, 7, 2, BLUE_DARK)
+            }
+            TileType.WOODEN_DOCK -> {
+                // R2-style wooden pier extending over animated water
+                g.rect(0, 0, 32, 32, BLUE_MID)
+                g.rect((f * 4) % 24, 2, 7, 2, BLUE_LIGHT)
+                g.rect(((f * 4) + 14) % 24, 28, 7, 2, BLUE_LIGHT)
+                // Wooden pilings & cross-planks
+                g.rect(2, 4, 28, 24, EARTH_DARK)
+                for (x in 3..27 step 5) {
+                    g.rect(x, 5, 4, 22, EARTH_MID)
+                    g.rect(x, 6, 3, 18, EARTH_LIGHT)
+                }
+                g.rect(2, 3, 28, 2, BROWN_DARK); g.rect(2, 27, 28, 2, BROWN_DARK)
+                // Corner posts
+                g.rect(2, 2, 4, 5, BROWN_MID); g.rect(26, 2, 4, 5, BROWN_MID)
+                g.rect(2, 25, 4, 5, BROWN_MID); g.rect(26, 25, 4, 5, BROWN_MID)
             }
             TileType.BRIDGE -> {
                 g.rect(0, 0, 32, 32, BLUE_MID)
@@ -95,11 +178,91 @@ internal object PixelWorldAndItems {
                 }
                 g.rect(0, 2, 32, 2, BROWN_DARK); g.rect(0, 28, 32, 2, BROWN_DARK)
             }
+            TileType.GRAND_GATE -> {
+                // Monumental walkable city gate archway threshold
+                g.rect(0, 0, 32, 32, STEEL_DARK)
+                g.rect(2, 2, 28, 28, STEEL_MID)
+                // Left & right stone gate towers/pillars
+                g.rect(0, 0, 6, 32, BROWN_DARK); g.rect(1, 2, 4, 28, BROWN_LIGHT)
+                g.rect(26, 0, 6, 32, BROWN_DARK); g.rect(27, 2, 4, 28, BROWN_LIGHT)
+                // Top archway lintel + golden crest
+                g.rect(0, 0, 32, 6, GOLD_DARK); g.rect(2, 1, 28, 4, GOLD_MID)
+                g.rect(13, 1, 6, 4, CRIMSON_LIGHT)
+                // Arch threshold markings
+                g.rect(8, 12, 16, 16, EARTH_LIGHT)
+                g.rect(10, 14, 12, 12, CREAM)
+            }
+            TileType.MARKET_STALL -> {
+                g.rect(0, 0, 32, 32, BROWN_LIGHT)
+                g.rect(2, 18, 28, 12, EARTH_DARK)
+                g.rect(4, 20, 24, 6, EARTH_MID)
+                // Striped market awning
+                for (x in 2..26 step 6) {
+                    val stripe = if ((x / 6) % 2 == 0) CRIMSON_LIGHT else CREAM
+                    g.rect(x, 3, 6, 14, stripe)
+                }
+                g.rect(2, 15, 28, 2, CRIMSON_DARK)
+                g.rect(7, 19, 5, 4, GOLD_LIGHT); g.rect(19, 19, 5, 4, GREEN_MID)
+            }
+            TileType.INTERIOR_FLOOR -> {
+                g.rect(0, 0, 32, 32, EARTH_DARK)
+                for (y in 0 until 32 step 8) {
+                    g.rect(0, y, 32, 7, EARTH_MID)
+                    g.rect(1, y + 1, 14, 3, EARTH_LIGHT)
+                    g.rect(17, y + 1, 13, 3, EARTH_LIGHT)
+                    g.rect(15, y, 1, 8, BROWN_DARK)
+                }
+            }
+            TileType.INTERIOR_WALL -> {
+                g.rect(0, 0, 32, 32, BROWN_DARK)
+                g.rect(1, 2, 30, 18, CREAM)
+                g.rect(1, 20, 30, 11, BROWN_MID)
+                g.rect(0, 0, 32, 3, EARTH_DARK)
+                if (f % 2 == 0) {
+                    g.rect(10, 6, 12, 10, BLUE_LIGHT)
+                    g.rect(15, 6, 2, 10, BROWN_DARK)
+                    g.rect(10, 10, 12, 2, BROWN_DARK)
+                }
+            }
+            TileType.INTERIOR_RUG -> {
+                g.rect(0, 0, 32, 32, CRIMSON_MID)
+                g.rect(2, 2, 28, 28, CRIMSON_LIGHT)
+                g.rect(4, 4, 24, 24, GOLD_MID)
+                g.rect(6, 6, 20, 20, CRIMSON_MID)
+                g.rect(12, 12, 8, 8, GOLD_LIGHT)
+            }
+            TileType.TABLE_CHAIR -> {
+                g.rect(0, 0, 32, 32, ColorHex.GRASS_BASE)
+                // Stools
+                g.rect(3, 13, 5, 6, EARTH_DARK); g.rect(4, 14, 3, 4, EARTH_LIGHT)
+                g.rect(24, 13, 5, 6, EARTH_DARK); g.rect(25, 14, 3, 4, EARTH_LIGHT)
+                // Wooden table
+                g.rect(9, 8, 14, 15, BROWN_DARK)
+                g.rect(10, 9, 12, 11, EARTH_LIGHT)
+                g.rect(12, 12, 3, 3, CREAM); g.rect(17, 13, 3, 3, GOLD_LIGHT)
+            }
+            TileType.BED -> {
+                g.rect(0, 0, 32, 32, EARTH_MID)
+                g.rect(6, 3, 20, 26, BROWN_DARK)
+                g.rect(8, 5, 16, 7, WHITE) // pillow
+                g.rect(8, 12, 16, 15, CRIMSON_MID)
+                g.rect(9, 14, 14, 10, CRIMSON_LIGHT)
+            }
+            TileType.ANVIL_FORGE -> {
+                g.rect(0, 0, 32, 32, EARTH_DARK)
+                g.rect(4, 4, 24, 10, STEEL_DARK)
+                g.ellipse(16, 9, 6, 4, FIRE_MID)
+                g.ellipse(16, 9, 3, 2, LIGHTNING_LIGHT)
+                // Anvil
+                g.rect(8, 18, 16, 6, STEEL_MID)
+                g.rect(12, 24, 8, 5, STEEL_DARK)
+                g.rect(9, 18, 12, 2, STEEL_LIGHT)
+            }
             TileType.HOUSE_WALL -> {
                 g.rect(0, 0, 32, 32, CREAM)
                 g.rect(0, 0, 32, 4, BROWN_MID)
                 g.rect(0, 28, 32, 4, BROWN_DARK)
-                g.rect(10, 10, 12, 10, BLUE_LIGHT) // Window
+                g.rect(10, 10, 12, 10, BLUE_LIGHT)
                 g.rect(15, 10, 2, 10, BROWN_MID)
                 g.rect(10, 14, 12, 2, BROWN_MID)
             }
@@ -112,17 +275,19 @@ internal object PixelWorldAndItems {
             }
             TileType.HOUSE_DOOR -> {
                 g.rect(0, 0, 32, 32, CREAM)
+                g.rect(6, 3, 20, 29, OUTLINE)
                 g.rect(7, 4, 18, 28, EARTH_DARK)
                 g.rect(9, 6, 14, 24, EARTH_MID)
                 g.rect(19, 17, 3, 3, GOLD_LIGHT)
+                g.rect(11, 8, 10, 3, GOLD_MID)
             }
             TileType.FENCE -> {
-                g.rect(0, 0, 32, 32, GREEN_MID)
+                g.rect(0, 0, 32, 32, ColorHex.GRASS_BASE)
                 g.rect(3, 8, 5, 20, EARTH_MID); g.rect(24, 8, 5, 20, EARTH_MID)
                 g.rect(0, 12, 32, 4, EARTH_LIGHT); g.rect(0, 20, 32, 4, EARTH_DARK)
             }
             TileType.SIGNPOST -> {
-                g.rect(0, 0, 32, 32, GREEN_MID)
+                g.rect(0, 0, 32, 32, ColorHex.GRASS_BASE)
                 g.rect(14, 16, 4, 14, EARTH_DARK)
                 g.rect(5, 6, 22, 12, EARTH_MID)
                 g.rect(7, 8, 18, 2, CREAM); g.rect(7, 12, 14, 2, CREAM)
@@ -178,9 +343,10 @@ internal object PixelWorldAndItems {
             TileType.TORCH -> {
                 g.rect(0, 0, 32, 32, ColorHex.DUNGEON_FLOOR_BASE)
                 g.rect(14, 14, 4, 14, EARTH_DARK)
-                g.ellipse(16, 10, 5, 6, FIRE_MID)
-                g.ellipse(16, 11, 3, 4, FIRE_LIGHT)
-                g.px(16, 12, WHITE)
+                val flicker = if (f % 2 == 0) 0 else 1
+                g.ellipse(16, 10 - flicker, 5, 6, FIRE_MID)
+                g.ellipse(16, 11 - flicker, 3, 4, FIRE_LIGHT)
+                g.px(16, 12 - flicker, WHITE)
             }
             TileType.STAIRS -> {
                 g.rect(0, 0, 32, 32, STEEL_DARK)
@@ -211,9 +377,10 @@ internal object PixelWorldAndItems {
             }
             TileType.PORTAL -> {
                 g.rect(0, 0, 32, 32, OUTLINE)
-                g.ellipse(16, 16, 13, 13, DARK_MID)
+                val pulse = if (f % 2 == 0) 0 else 1
+                g.ellipse(16, 16, 13 - pulse, 13 - pulse, DARK_MID)
                 g.ellipse(16, 16, 9, 9, DARK_LIGHT)
-                g.ellipse(16, 16, 5, 5, BLUE_LIGHT)
+                g.ellipse(16, 16, 5 + pulse, 5 + pulse, BLUE_LIGHT)
                 g.px(16, 16, WHITE)
             }
             TileType.SAND -> {
@@ -236,7 +403,7 @@ internal object PixelWorldAndItems {
             TileType.OASIS -> {
                 g.rect(0, 0, 32, 32, BLUE_LIGHT)
                 g.rect(4, 6, 24, 20, BLUE_MID)
-                g.rect(8, 12, 8, 2, WHITE)
+                g.rect(6 + (f * 3) % 14, 12, 8, 2, WHITE)
             }
             TileType.DESERT_TENT -> {
                 g.rect(0, 0, 32, 32, EARTH_LIGHT)
@@ -306,15 +473,108 @@ internal object PixelWorldAndItems {
     private object ColorHex {
         const val DUNGEON_FLOOR_BASE = 0xFF2B272D.toInt()
         const val DUNGEON_TILE_MID = 0xFF3A353D.toInt()
+        const val GRASS_BASE = 0xFF68A832.toInt()
+        const val GRASS_LIGHT = 0xFF7EC43B.toInt()
+        const val GRASS_HILIGHT = 0xFF93D652.toInt()
+        const val GRASS_DARK = 0xFF548A28.toInt()
+        const val FOREST_BASE = 0xFF3E7828.toInt()
+        const val FOREST_MID = 0xFF529234.toInt()
+        const val FOREST_SHADOW = 0xFF2B561B.toInt()
+        const val SAND_LIGHT = 0xFFE6C88A.toInt()
+        const val SAND_MID = 0xFFD4B06C.toInt()
+        const val SAND_DARK = 0xFFB8924C.toInt()
     }
 
-    fun drawVfx(type: String, frame: Int): ImageBitmap {
+    fun drawVfx(type: String, frame: Int, dir: Direction = Direction.DOWN): ImageBitmap {
+        val f = ((frame % 4) + 4) % 4
         return when (type) {
             "slash" -> {
                 val g = PixelGrid(48, 48)
-                val shift = frame * 4
-                g.ellipse(24 + shift / 2, 24, 16, 10, WHITE)
-                g.ellipse(22 + shift / 2, 24, 12, 6, GOLD_LIGHT)
+                val cx = 24; val cy = 24
+                val outerR = 16 + f * 2
+                val innerR = 10 + f * 2
+                // 4-direction crescent arc band (zero blur, crisp pixels)
+                for (yy in 2 until 46) {
+                    for (xx in 2 until 46) {
+                        val dx = xx - cx
+                        val dy = yy - cy
+                        val d2 = dx * dx + dy * dy
+                        val inBand = d2 in (innerR * innerR)..(outerR * outerR)
+                        val inDir = when (dir) {
+                            Direction.RIGHT -> dx >= -2 && kotlin.math.abs(dy) <= outerR - 1
+                            Direction.LEFT -> dx <= 2 && kotlin.math.abs(dy) <= outerR - 1
+                            Direction.DOWN -> dy >= -2 && kotlin.math.abs(dx) <= outerR - 1
+                            Direction.UP -> dy <= 2 && kotlin.math.abs(dx) <= outerR - 1
+                        }
+                        if (inBand && inDir) {
+                            val col = when {
+                                d2 >= (outerR - 2) * (outerR - 2) -> WHITE
+                                d2 >= (innerR + 2) * (innerR + 2) -> GOLD_LIGHT
+                                else -> STEEL_LIGHT
+                            }
+                            g.px(xx, yy, col)
+                        }
+                    }
+                }
+                g.addOutline()
+                g.toImageBitmap()
+            }
+            "fire_burst" -> {
+                val g = PixelGrid(64, 64)
+                val r = 10 + f * 5
+                g.ellipse(32, 32, r, r, FIRE_DARK)
+                g.ellipse(32, 32, (r - 3).coerceAtLeast(3), (r - 3).coerceAtLeast(3), FIRE_MID)
+                g.ellipse(32, 31, (r - 7).coerceAtLeast(2), (r - 7).coerceAtLeast(2), FIRE_LIGHT)
+                g.ellipse(32, 30, (r / 3).coerceAtLeast(2), (r / 3).coerceAtLeast(2), WHITE)
+                // Flame tongues & dark smoke flecks
+                g.rect(30, 32 - r - 3, 4, 5, FIRE_LIGHT)
+                g.rect(32 + r - 1, 30, 5, 4, FIRE_MID)
+                g.rect(32 - r - 4, 30, 5, 4, FIRE_MID)
+                g.rect(24, 10 - f * 2, 4, 4, BROWN_DARK)
+                g.rect(38, 12 - f * 2, 4, 4, BROWN_DARK)
+                g.addOutline()
+                g.toImageBitmap()
+            }
+            "water_burst" -> {
+                val g = PixelGrid(64, 64)
+                val r = 9 + f * 5
+                g.ellipse(32, 34, r, (r * 0.72f).toInt(), BLUE_DARK)
+                g.ellipse(32, 33, (r - 3).coerceAtLeast(3), (r * 0.55f).toInt().coerceAtLeast(2), BLUE_MID)
+                g.ellipse(32, 31, (r - 6).coerceAtLeast(2), (r * 0.35f).toInt().coerceAtLeast(2), BLUE_LIGHT)
+                g.rect(26, 26 - f * 2, 3, 4, WATER_HIGHLIGHT)
+                g.rect(36, 24 - f * 2, 3, 4, WATER_HIGHLIGHT)
+                g.rect(18 - f * 2, 32, 4, 3, BLUE_LIGHT)
+                g.rect(42 + f * 2, 32, 4, 3, BLUE_LIGHT)
+                g.addOutline()
+                g.toImageBitmap()
+            }
+            "wind_vortex" -> {
+                val g = PixelGrid(64, 64)
+                val rot = f * 4
+                for (ring in listOf(10, 17, 23)) {
+                    for (deg in 0 until 240 step 12) {
+                        val a = Math.toRadians((deg + rot * 22).toDouble())
+                        val px = (32 + kotlin.math.cos(a) * ring).toInt()
+                        val py = (32 + kotlin.math.sin(a) * (ring * 0.78)).toInt()
+                        val col = if (ring == 10) WHITE else if (ring == 17) GREEN_LIGHT else GREEN_MID
+                        g.rect(px, py, 2, 2, col)
+                    }
+                }
+                g.addOutline()
+                g.toImageBitmap()
+            }
+            "earth_shatter" -> {
+                val g = PixelGrid(64, 64)
+                val spread = f * 3
+                // Ground fissure cracks
+                g.thickLine(32, 36, 12 - spread, 48, 1, OUTLINE)
+                g.thickLine(32, 36, 52 + spread, 48, 1, OUTLINE)
+                g.thickLine(32, 36, 32, 16 - spread, 1, OUTLINE)
+                // Jagged rock pillars rising
+                g.shadedRect(14 - spread, 26 - f * 2, 10, 14, EARTH_LIGHT, EARTH_MID, EARTH_DARK)
+                g.shadedRect(27, 18 - f * 2, 10, 20, EARTH_LIGHT, EARTH_MID, EARTH_DARK)
+                g.shadedRect(40 + spread, 26 - f * 2, 10, 14, EARTH_LIGHT, EARTH_MID, EARTH_DARK)
+                g.addOutline()
                 g.toImageBitmap()
             }
             "fireball" -> {
@@ -323,46 +583,83 @@ internal object PixelWorldAndItems {
                 g.ellipse(16, 16, 7, 7, FIRE_MID)
                 g.ellipse(15, 15, 4, 4, FIRE_LIGHT)
                 g.px(14, 14, WHITE)
+                g.addOutline()
                 g.toImageBitmap()
             }
             "impact" -> {
                 val g = PixelGrid(48, 48)
-                val r = 6 + (frame % 4) * 4
+                val r = 6 + f * 4
                 g.ellipse(24, 24, r, r, FIRE_MID)
                 g.ellipse(24, 24, r / 2 + 2, r / 2 + 2, LIGHTNING_LIGHT)
+                g.px(24, 24, WHITE)
+                g.addOutline()
                 g.toImageBitmap()
             }
             "heal" -> {
                 val g = PixelGrid(48, 48)
-                g.ellipse(24, 28, 16, 8, GREEN_MID)
-                g.rect(22, 12 - (frame % 4) * 2, 4, 12, GREEN_LIGHT)
-                g.rect(18, 16 - (frame % 4) * 2, 12, 4, GREEN_LIGHT)
+                g.ellipse(24, 30, 15, 7, GREEN_DARK)
+                g.ellipse(24, 29, 12, 5, GREEN_MID)
+                g.rect(22, 12 - f * 2, 4, 12, GREEN_LIGHT)
+                g.rect(18, 16 - f * 2, 12, 4, GREEN_LIGHT)
+                g.px(14, 14 - f, WHITE); g.px(34, 16 - f, WHITE)
+                g.addOutline()
                 g.toImageBitmap()
             }
             "buff", "level_up" -> {
                 val g = PixelGrid(48, 48)
-                g.ellipse(24, 28, 16, 10, GOLD_MID)
-                g.rect(21, 6, 6, 32, GOLD_LIGHT)
-                g.rect(12, 18, 24, 4, WHITE)
+                g.ellipse(24, 30, 15, 8, GOLD_DARK)
+                g.ellipse(24, 29, 12, 6, GOLD_MID)
+                g.rect(21, 6, 6, 30, GOLD_LIGHT)
+                g.rect(12, 18 - f, 24, 4, WHITE)
+                g.addOutline()
                 g.toImageBitmap()
             }
             "lightning" -> {
-                val g = PixelGrid(48, 48)
-                g.line(24, 2, 16, 20, LIGHTNING_MID)
-                g.line(16, 20, 28, 24, LIGHTNING_LIGHT)
-                g.line(28, 24, 20, 44, WHITE)
+                val g = PixelGrid(64, 64)
+                val j = if (f % 2 == 0) 0 else 4
+                g.thickLine(34 - j, 4, 22 + j, 24, 2, LIGHTNING_MID)
+                g.thickLine(22 + j, 24, 38 - j, 34, 2, LIGHTNING_LIGHT)
+                g.thickLine(38 - j, 34, 28 + j, 58, 2, WHITE)
+                // Side forks
+                g.line(22 + j, 24, 12, 34, LIGHTNING_LIGHT)
+                g.line(38 - j, 34, 50, 44, LIGHTNING_MID)
+                g.ellipse(30, 56, 8 + f * 2, 4, LIGHTNING_DARK)
+                g.addOutline()
+                g.toImageBitmap()
+            }
+            "dark_nova" -> {
+                val g = PixelGrid(64, 64)
+                val r = 10 + f * 5
+                g.ellipse(32, 32, r, r, DARK_SHADOW)
+                g.ellipse(32, 32, (r - 4).coerceAtLeast(3), (r - 4).coerceAtLeast(3), DARK_MID)
+                g.ellipse(32, 32, (r - 8).coerceAtLeast(2), (r - 8).coerceAtLeast(2), DARK_LIGHT)
+                g.rect(30, 32 - r, 4, 4, CRIMSON_LIGHT)
+                g.rect(30, 32 + r - 3, 4, 4, CRIMSON_LIGHT)
+                g.addOutline()
+                g.toImageBitmap()
+            }
+            "holy_ray" -> {
+                val g = PixelGrid(64, 64)
+                val w = 6 + (3 - f) * 2
+                g.rect(32 - w, 4, w * 2, 52, GOLD_MID)
+                g.rect(32 - w / 2, 4, w, 52, GOLD_LIGHT)
+                g.rect(31, 4, 2, 52, WHITE)
+                g.ellipse(32, 52, 12 + f * 3, 5, GOLD_LIGHT)
+                g.addOutline()
                 g.toImageBitmap()
             }
             "dodge_dust" -> {
                 val g = PixelGrid(32, 24)
-                g.ellipse(12, 14, 6, 4, CREAM)
-                g.ellipse(20, 12, 5, 4, WHITE)
+                g.ellipse(12 - f, 14, 6, 4, CREAM)
+                g.ellipse(20 + f, 12, 5, 4, WHITE)
+                g.addOutline()
                 g.toImageBitmap()
             }
             else -> {
                 val g = PixelGrid(32, 32)
                 g.ellipse(16, 16, 10, 10, BLUE_LIGHT)
                 g.ellipse(16, 16, 5, 5, WHITE)
+                g.addOutline()
                 g.toImageBitmap()
             }
         }

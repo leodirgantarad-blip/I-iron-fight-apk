@@ -4,8 +4,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.OpenWith
+import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -15,7 +19,9 @@ import androidx.compose.ui.unit.dp
 import com.example.engine.GameUiState
 import com.example.engine.GameViewModel
 import com.example.model.AppLanguage
+import com.example.model.AppScreen
 import com.example.model.ControlMode
+import com.example.model.EffectQuality
 import com.example.ui.components.PixelButton
 import com.example.ui.components.PixelPanel
 import com.example.ui.theme.*
@@ -74,6 +80,7 @@ fun SettingsScreen(
                         .fillMaxWidth()
                         .background(UiShadow.copy(alpha = 0.65f))
                         .border(2.dp, UiMediumBrown)
+                        .verticalScroll(rememberScrollState())
                         .padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
@@ -118,6 +125,44 @@ fun SettingsScreen(
                                     modifier = Modifier.weight(1f)
                                 )
                             }
+
+                            HorizontalDivider(color = UiMediumBrown)
+                            Text(
+                                text = if (isId) "Tata Letak HUD (${s.hudOffsets.size} diubah):" else "HUD Layout (${s.hudOffsets.size} moved):",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = UiGold
+                            )
+                            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
+                                if (state.screen == AppScreen.GAME) {
+                                    PixelButton(
+                                        text = if (isId) "Atur Posisi HUD" else "Edit HUD Layout",
+                                        icon = Icons.Filled.OpenWith,
+                                        onClick = {
+                                            onClose()
+                                            viewModel.setEditHudMode(true)
+                                        },
+                                        modifier = Modifier.weight(1f),
+                                        testTagName = "settings_edit_hud"
+                                    )
+                                }
+                                PixelButton(
+                                    text = if (isId) "Reset Posisi" else "Reset Position",
+                                    icon = Icons.Filled.RestartAlt,
+                                    danger = s.hudOffsets.isNotEmpty(),
+                                    onClick = { viewModel.resetHudLayout() },
+                                    modifier = Modifier.weight(1f),
+                                    testTagName = "settings_reset_hud"
+                                )
+                            }
+
+                            Text(
+                                text = if (isId)
+                                    "Input Eksternal Aktif: Mouse (Klik Kiri Serang/Jalan, Kanan Dodge), Keyboard (WASD/Panah, Spasi Serang, Shift Dodge, 1-4 Skill, E Interaksi, Esc Pause), Controller/Gamepad (Stik Kiri, A Serang, B Dodge, Bumper Skill)."
+                                else
+                                    "External Inputs Active: Mouse (Left Attack/Walk, Right Dodge), Keyboard (WASD/Arrows, Space Attack, Shift Dodge, 1-4 Skills, E Interact, Esc Pause), Controller (Left Stick, A Attack, B Dodge, Bumpers Skills).",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = UiCream.copy(alpha = 0.85f)
+                            )
                         }
                         SettingsTab.GRAPHICS -> {
                             SettingsToggleRow(
@@ -126,8 +171,32 @@ fun SettingsScreen(
                                 onToggle = { v -> viewModel.updateSettings { it.copy(showFps = v) } }
                             )
                             Text(
-                                text = if (isId) "Rendering: Nearest-Neighbor 16-bit Pixel Grid Aktif"
-                                else "Rendering: Nearest-Neighbor 16-bit Pixel Grid Active",
+                                text = if (isId) "Kualitas Efek (Partikel, Animasi, Guncangan):" else "Effect Quality (Particles, Animations, Screen FX):",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = UiGold
+                            )
+                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                                EffectQuality.entries.forEach { quality ->
+                                    val label = when (quality) {
+                                        EffectQuality.HIGH -> "High"
+                                        EffectQuality.MEDIUM -> "Medium"
+                                        EffectQuality.LOW -> "Low"
+                                    }
+                                    PixelButton(
+                                        text = label,
+                                        selected = s.effectQuality == quality,
+                                        onClick = { viewModel.updateSettings { it.copy(effectQuality = quality) } },
+                                        modifier = Modifier.weight(1f),
+                                        testTagName = "settings_effect_${quality.name.lowercase()}"
+                                    )
+                                }
+                            }
+                            Text(
+                                text = when (s.effectQuality) {
+                                    EffectQuality.HIGH -> if (isId) "High: Partikel penuh (20), animasi air/obor aktif, guncangan layar penuh." else "High: Full particles (20), animated water/torches, full screen shake."
+                                    EffectQuality.MEDIUM -> if (isId) "Medium: Partikel sedang (8), animasi aktif, guncangan ringan." else "Medium: Balanced particles (8), animated tiles, light screen shake."
+                                    EffectQuality.LOW -> if (isId) "Low: Tanpa partikel latar & guncangan, optimal untuk FPS stabil." else "Low: Ambient particles & screen shake disabled for maximum FPS."
+                                },
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = WindLight
                             )

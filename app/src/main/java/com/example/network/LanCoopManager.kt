@@ -206,6 +206,12 @@ class LanCoopManager {
                 "state" -> {
                     val pid = obj.getString("id")
                     if (pid != localPeerId) {
+                        val appearance = CharacterAppearance(
+                            gender = CharacterGender.entries.firstOrNull { it.id == obj.optString("gender") } ?: CharacterGender.MALE,
+                            hairStyle = HairStyle.entries.firstOrNull { it.id == obj.optString("hairStyle") } ?: HairStyle.SHORT,
+                            outfitStyle = OutfitStyle.entries.firstOrNull { it.id == obj.optString("outfit") } ?: OutfitStyle.DEFAULT,
+                            accessory = HeroAccessory.entries.firstOrNull { it.id == obj.optString("acc") } ?: HeroAccessory.NONE
+                        )
                         val peer = LanPeerState(
                             peerId = pid,
                             name = obj.optString("name", "Ally"),
@@ -216,7 +222,8 @@ class LanCoopManager {
                             x = obj.optDouble("x", 300.0).toFloat(),
                             y = obj.optDouble("y", 300.0).toFloat(),
                             facing = Direction.entries.firstOrNull { it.id == obj.optString("dir") } ?: Direction.DOWN,
-                            animState = runCatching { PlayerAnimState.valueOf(obj.optString("anim", "IDLE")) }.getOrDefault(PlayerAnimState.IDLE)
+                            animState = runCatching { PlayerAnimState.valueOf(obj.optString("anim", "IDLE")) }.getOrDefault(PlayerAnimState.IDLE),
+                            appearance = appearance
                         )
                         _peers.value = _peers.value.toMutableMap().apply { put(pid, peer) }
                     }
@@ -242,7 +249,8 @@ class LanCoopManager {
         x: Float,
         y: Float,
         facing: Direction,
-        animState: PlayerAnimState
+        animState: PlayerAnimState,
+        appearance: CharacterAppearance = CharacterAppearance()
     ) {
         if (!_status.value.isActive) return
         val json = JSONObject().apply {
@@ -257,6 +265,10 @@ class LanCoopManager {
             put("y", y.toDouble())
             put("dir", facing.id)
             put("anim", animState.name)
+            put("gender", appearance.gender.id)
+            put("hairStyle", appearance.hairStyle.id)
+            put("outfit", appearance.outfitStyle.id)
+            put("acc", appearance.accessory.id)
         }.toString()
         scope.launch { broadcastRaw(json) }
     }

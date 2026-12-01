@@ -6,6 +6,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.MaterialTheme
@@ -41,32 +43,31 @@ fun PauseModal(
             .windowInsetsPadding(WindowInsets.safeDrawing),
         contentAlignment = Alignment.Center
     ) {
-        PixelPanel(modifier = Modifier.width(420.dp)) {
+        PixelPanel(modifier = Modifier.widthIn(max = 420.dp).fillMaxWidth(0.92f)) {
             Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(if (isId) "JEDA PERMAINAN" else "GAME PAUSED", style = MaterialTheme.typography.headlineMedium, color = UiGold)
-                Text("${state.currentZone.title(lang)} • Lv.${state.level}", style = MaterialTheme.typography.bodyMedium, color = UiCream)
-
-                // World Map Fast Travel Row (explore all 6 Art Bible zones anytime!)
-                Text(if (isId) "Perjalanan Cepat Zona:" else "Quick Zone Travel:", style = MaterialTheme.typography.labelSmall, color = UiGold)
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
-                    listOf(ZoneId.ARS, ZoneId.SHARIA, ZoneId.RATAKIA).forEach { z ->
-                        PixelButton(z.name, selected = state.currentZone == z, onClick = { viewModel.travelToZone(z) }, modifier = Modifier.weight(1f))
-                    }
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
-                    listOf(ZoneId.RAPAN, ZoneId.RIKARISU, ZoneId.ROA).forEach { z ->
-                        PixelButton(z.name, selected = state.currentZone == z, onClick = { viewModel.travelToZone(z) }, modifier = Modifier.weight(1f))
-                    }
-                }
+                Text(
+                    "${state.currentZone.title(lang)} • ${state.currentTimePhase().label(lang)} (${WorldTimeHelper.formatClockLabel(state.worldTimeSeconds)}) • Lv.${state.level}",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = UiCream
+                )
 
                 PixelButton(if (isId) "Lanjutkan" else "Resume", icon = Icons.Filled.PlayArrow, onClick = { viewModel.closeModal() }, modifier = Modifier.fillMaxWidth())
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    PixelButton(
+                        text = if (isId) "Jurnal Misi" else "Quests",
+                        pixelIcon = PixelArtAtlas.getHudIcon("quest"),
+                        onClick = { viewModel.openModal(ActiveModal.QUEST_LOG) },
+                        modifier = Modifier.weight(1f),
+                        testTagName = "pause_quest_journal"
+                    )
                     PixelButton(if (isId) "Bestiarium" else "Bestiary", icon = Icons.Filled.MenuBook, onClick = { viewModel.openModal(ActiveModal.BESTIARY) }, modifier = Modifier.weight(1f))
-                    PixelButton(if (isId) "Pengaturan" else "Settings", icon = Icons.Filled.Settings, onClick = { viewModel.openModal(ActiveModal.SETTINGS) }, modifier = Modifier.weight(1f))
                 }
+                PixelButton(if (isId) "Pengaturan" else "Settings", icon = Icons.Filled.Settings, onClick = { viewModel.openModal(ActiveModal.SETTINGS) }, modifier = Modifier.fillMaxWidth())
                 PixelButton(
                     text = if (isId) "Simpan & Menu Utama" else "Save & Main Menu",
                     danger = true,
@@ -168,12 +169,14 @@ fun BestiaryScreen(
     val isId = lang == AppLanguage.ID
     var selectedMonster by remember { mutableStateOf(GameCatalog.monsters.first()) }
     var bossPhasePreview by remember { mutableIntStateOf(1) }
+    var animStatePreview by remember { mutableStateOf(EnemyAnimState.IDLE) }
     var animFrame by remember { mutableIntStateOf(0) }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(animStatePreview) {
+        animFrame = 0
         while (true) {
-            delay(200L)
-            animFrame = (animFrame + 1) % 4
+            delay(220L)
+            animFrame = (animFrame + 1) % animStatePreview.frameCount
         }
     }
 
@@ -188,7 +191,8 @@ fun BestiaryScreen(
         PixelPanel(modifier = Modifier.fillMaxSize()) {
             Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Text(if (isId) "BESTIARIUM MONSTER & BOS (16 ENTITAS)" else "MONSTER & BOSS BESTIARY (16)", style = MaterialTheme.typography.headlineMedium, color = UiGold)
+                    val count = GameCatalog.monsters.size
+                    Text(if (isId) "BESTIARIUM MONSTER & BOS ($count ENTITAS)" else "MONSTER & BOSS BESTIARY ($count)", style = MaterialTheme.typography.headlineMedium, color = UiGold)
                     PixelButton(if (isId) "Tutup" else "Close", icon = Icons.Filled.Close, danger = true, onClick = onClose)
                 }
 
@@ -223,8 +227,14 @@ fun BestiaryScreen(
                     }
 
                     Column(
-                        modifier = Modifier.weight(1.25f).fillMaxHeight().background(UiShadow.copy(alpha = 0.7f)).border(2.dp, selectedMonster.rank.color).padding(12.dp),
-                        verticalArrangement = Arrangement.SpaceBetween,
+                        modifier = Modifier
+                            .weight(1.25f)
+                            .fillMaxHeight()
+                            .background(UiShadow.copy(alpha = 0.7f))
+                            .border(2.dp, selectedMonster.rank.color)
+                            .padding(12.dp)
+                            .verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -236,8 +246,18 @@ fun BestiaryScreen(
                             )
                         }
 
-                        val bmp = PixelArtAtlas.getMonsterSprite(selectedMonster.id, animFrame, bossPhasePreview)
-                        PixelSpriteView(bmp, selectedMonster.name(lang), Modifier.size(135.dp))
+                        val bmp = PixelArtAtlas.getMonsterSprite(selectedMonster.id, animFrame, bossPhasePreview, animStatePreview)
+                        PixelSpriteView(bmp, selectedMonster.name(lang), Modifier.size(108.dp))
+
+                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            EnemyAnimState.entries.forEach { st ->
+                                PixelButton(
+                                    text = st.name,
+                                    selected = animStatePreview == st,
+                                    onClick = { animStatePreview = st }
+                                )
+                            }
+                        }
 
                         if (selectedMonster.isBoss) {
                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {

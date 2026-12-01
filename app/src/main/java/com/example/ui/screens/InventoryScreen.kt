@@ -4,6 +4,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.material.icons.Icons
@@ -90,7 +92,8 @@ fun InventoryScreen(
                             .fillMaxHeight()
                             .background(UiShadow.copy(alpha = 0.6f))
                             .border(2.dp, UiMediumBrown)
-                            .padding(6.dp),
+                            .padding(6.dp)
+                            .verticalScroll(rememberScrollState()),
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Text(if (isId) "TERPASANG" else "EQUIPPED", style = MaterialTheme.typography.labelSmall, color = UiGold)
@@ -126,11 +129,14 @@ fun InventoryScreen(
                             .fillMaxHeight()
                             .background(UiShadow.copy(alpha = 0.65f))
                             .border(2.dp, UiMediumBrown)
-                            .padding(8.dp),
+                            .padding(8.dp)
+                            .verticalScroll(rememberScrollState()),
                         verticalArrangement = Arrangement.SpaceBetween
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
-                            val previewBmp = PixelArtAtlas.getPlayerSprite(state.path, state.skin, state.hair, Direction.DOWN, PlayerAnimState.IDLE, 0)
+                            val previewBmp = PixelArtAtlas.getPlayerSprite(
+                                state.path, state.skin, state.hair, Direction.DOWN, PlayerAnimState.IDLE, 0, state.appearance
+                            )
                             PixelSpriteView(previewBmp, "Hero Preview", Modifier.size(48.dp, 72.dp))
                             Text("${state.heroName} Lv.${state.level}", style = MaterialTheme.typography.labelLarge, color = UiGold)
                             Spacer(modifier = Modifier.height(4.dp))
@@ -171,9 +177,9 @@ fun InventoryScreen(
                                                 modifier = Modifier.weight(1f).height(38.dp)
                                             )
                                         }
-                                        if (selItem.category != ItemCategory.QUEST && selItem.price > 0) {
+                                        if (EconomyHelper.canSell(selItem)) {
                                             PixelButton(
-                                                text = "${(selItem.price * 0.6f).toInt()}G",
+                                                text = "+${EconomyHelper.sellUnitPrice(selItem)}G",
                                                 danger = true,
                                                 onClick = { viewModel.sellInventoryItem(selItem.id) },
                                                 modifier = Modifier.weight(0.8f).height(38.dp)

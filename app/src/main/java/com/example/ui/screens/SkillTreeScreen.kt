@@ -5,6 +5,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Lock
@@ -15,6 +18,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
@@ -24,8 +28,11 @@ import com.example.engine.GameUiState
 import com.example.engine.GameViewModel
 import com.example.model.AppLanguage
 import com.example.model.GameCatalog
+import com.example.pixel.HudFrameStyle
+import com.example.pixel.PixelArtAtlas
 import com.example.ui.components.PixelButton
 import com.example.ui.components.PixelPanel
+import com.example.ui.components.PixelRoundSpriteButton
 import com.example.ui.theme.*
 
 @Composable
@@ -55,7 +62,17 @@ fun SkillTreeScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(if (isId) "POHON SKILL (6x4)" else "SKILL TREE (6x4)", style = MaterialTheme.typography.headlineMedium, color = UiGold)
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    val roleStarterNode = GameCatalog.roleStarterSkills.firstOrNull { it.id in state.unlockedSkills }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        if (roleStarterNode != null) {
+                            PixelButton(
+                                text = roleStarterNode.name(lang),
+                                selected = selectedSkillId == roleStarterNode.id,
+                                pixelIcon = PixelArtAtlas.getSkillIcon(roleStarterNode.id, roleStarterNode.element, roleStarterNode.tier),
+                                onClick = { selectedSkillId = roleStarterNode.id },
+                                testTagName = "skill_node_${roleStarterNode.id}"
+                            )
+                        }
                         Text(
                             text = if (isId) "Poin Skill: ${state.skillPoints}" else "Skill Points: ${state.skillPoints}",
                             style = MaterialTheme.typography.titleMedium,
@@ -104,40 +121,48 @@ fun SkillTreeScreen(
                                         val isUnlocked = node.id in state.unlockedSkills
                                         val prereqsMet = node.prereqIds.all { it in state.unlockedSkills }
                                         val isSelected = node.id == selectedSkillId
-                                        val borderCol = when {
-                                            isSelected -> UiWhite
-                                            isUnlocked -> node.tier.color
-                                            else -> Color(0xFF555555)
-                                        }
+                                        val tierArgb = if (isUnlocked) PixelArtAtlas.skillTierFrameArgb(node.tier) else null
                                         Box(
                                             modifier = Modifier
                                                 .size(56.dp)
-                                                .background(if (isUnlocked) UiDarkBrown else Color(0xFF262626))
-                                                .border(if (isSelected) 3.dp else 2.dp, borderCol)
-                                                .testTag("skill_node_${node.id}")
-                                                .clickable { selectedSkillId = node.id },
+                                                .then(
+                                                    if (isSelected) Modifier.border(2.dp, UiWhite, CircleShape)
+                                                    else Modifier
+                                                ),
                                             contentAlignment = Alignment.Center
                                         ) {
-                                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                                Text(
-                                                    text = node.name(lang).take(5).uppercase(),
-                                                    style = MaterialTheme.typography.labelSmall,
-                                                    color = if (isUnlocked) node.element.light else Color(0xFF888888),
-                                                    maxLines = 1
-                                                )
+                                            PixelRoundSpriteButton(
+                                                iconBitmap = PixelArtAtlas.getSkillIcon(node.id, node.element, node.tier),
+                                                contentDescription = node.name(lang),
+                                                frameStyle = if (isUnlocked) HudFrameStyle.STEEL else HudFrameStyle.BRONZE,
+                                                tierColorArgb = tierArgb,
+                                                size = 52.dp,
+                                                iconSize = 28.dp,
+                                                testTagName = "skill_node_${node.id}",
+                                                modifier = Modifier.alpha(if (isUnlocked || prereqsMet) 1f else 0.52f),
+                                                onClick = { selectedSkillId = node.id }
+                                            ) {
                                                 if (!isUnlocked) {
                                                     Icon(
                                                         imageVector = Icons.Filled.Lock,
                                                         contentDescription = "Locked",
-                                                        tint = if (prereqsMet) UiGold else Color(0xFF777777),
-                                                        modifier = Modifier.size(16.dp)
+                                                        tint = if (prereqsMet) UiGold else Color(0xFF999999),
+                                                        modifier = Modifier
+                                                            .align(Alignment.BottomEnd)
+                                                            .size(15.dp)
+                                                            .background(UiShadow, CircleShape)
+                                                            .padding(2.dp)
                                                     )
                                                 } else if (!node.isPassive && node.id in state.equippedSkills) {
                                                     Icon(
                                                         imageVector = Icons.Filled.Star,
                                                         contentDescription = "Equipped",
                                                         tint = UiGold,
-                                                        modifier = Modifier.size(14.dp)
+                                                        modifier = Modifier
+                                                            .align(Alignment.BottomEnd)
+                                                            .size(15.dp)
+                                                            .background(UiShadow, CircleShape)
+                                                            .padding(1.dp)
                                                     )
                                                 }
                                             }
@@ -155,7 +180,8 @@ fun SkillTreeScreen(
                             .fillMaxHeight()
                             .background(UiShadow.copy(alpha = 0.7f))
                             .border(2.dp, selectedNode.tier.color)
-                            .padding(10.dp),
+                            .padding(10.dp)
+                            .verticalScroll(rememberScrollState()),
                         verticalArrangement = Arrangement.SpaceBetween
                     ) {
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {

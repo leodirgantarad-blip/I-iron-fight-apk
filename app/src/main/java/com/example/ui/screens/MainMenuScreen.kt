@@ -37,11 +37,11 @@ fun MainMenuScreen(
     viewModel: GameViewModel,
     state: GameUiState,
     onOpenSettings: () -> Unit,
-    onOpenBestiary: () -> Unit
+    onOpenBestiary: () -> Unit,
+    onOpenCredits: () -> Unit
 ) {
     val lang = state.settings.language
     val isId = lang == AppLanguage.ID
-    var showNewGameDialog by remember { mutableStateOf(false) }
     var showHostLanDialog by remember { mutableStateOf(false) }
     var showJoinLanDialog by remember { mutableStateOf(false) }
     var parallaxTick by remember { mutableFloatStateOf(0f) }
@@ -189,7 +189,7 @@ fun MainMenuScreen(
                     PixelButton(
                         text = if (isId) "Mulai Baru" else "New Game",
                         icon = Icons.Filled.PlayArrow,
-                        onClick = { showNewGameDialog = true },
+                        onClick = { viewModel.openCharacterCreation() },
                         modifier = Modifier.fillMaxWidth(),
                         testTagName = "menu_new_game"
                     )
@@ -232,13 +232,20 @@ fun MainMenuScreen(
                         modifier = Modifier.fillMaxWidth(),
                         testTagName = "menu_settings"
                     )
+                    PixelButton(
+                        text = if (isId) "Credits / Tentang" else "Credits / About",
+                        icon = Icons.Filled.Info,
+                        onClick = onOpenCredits,
+                        modifier = Modifier.fillMaxWidth(),
+                        testTagName = "menu_credits_about"
+                    )
                 }
             }
         }
 
         // Corner version & emblem badge (Art Bible 9.2)
         Text(
-            text = "v1.0 • ARS EDITION",
+            text = "v${CommunityConfig.APP_VERSION} • ${CommunityConfig.EDITION_LABEL}",
             style = MaterialTheme.typography.labelSmall,
             color = UiGold,
             modifier = Modifier
@@ -247,17 +254,6 @@ fun MainMenuScreen(
                 .padding(12.dp)
                 .background(UiShadow.copy(alpha = 0.75f))
                 .padding(horizontal = 8.dp, vertical = 4.dp)
-        )
-    }
-
-    if (showNewGameDialog) {
-        NewGameCharacterDialog(
-            isId = isId,
-            onDismiss = { showNewGameDialog = false },
-            onStart = { name, path, skin, hair ->
-                showNewGameDialog = false
-                viewModel.startNewGame(name, path, skin, hair)
-            }
         )
     }
 
@@ -293,147 +289,6 @@ fun MainMenuScreen(
 }
 
 @Composable
-private fun NewGameCharacterDialog(
-    isId: Boolean,
-    onDismiss: () -> Unit,
-    onStart: (String, HeroPath, SkinTone, HairColor) -> Unit
-) {
-    var name by remember { mutableStateOf("Alden") }
-    var path by remember { mutableStateOf(HeroPath.SWORD) }
-    var skin by remember { mutableStateOf(SkinTone.SKIN_1) }
-    var hair by remember { mutableStateOf(HairColor.BROWN) }
-
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.72f))
-            .clickable(enabled = false) {},
-        contentAlignment = Alignment.Center
-    ) {
-        PixelPanel(
-            modifier = Modifier
-                .widthIn(max = 640.dp)
-                .fillMaxWidth(0.88f)
-                .fillMaxHeight(0.88f)
-        ) {
-            Column(
-                modifier = Modifier.fillMaxSize(),
-                verticalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text(
-                    text = if (isId) "BUAT PETUALANG BARU" else "CREATE ADVENTURER",
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = UiGold
-                )
-
-                Row(
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(vertical = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    // Live Pixel Sprite Preview
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier
-                            .width(140.dp)
-                            .background(UiShadow)
-                            .border(2.dp, UiGold)
-                            .padding(12.dp)
-                    ) {
-                        val bmp = PixelArtAtlas.getPlayerSprite(
-                            path, skin, hair, Direction.DOWN, PlayerAnimState.IDLE, 0
-                        )
-                        PixelSpriteView(bmp, "Preview", Modifier.size(64.dp, 96.dp))
-                        Spacer(modifier = Modifier.height(6.dp))
-                        Text(
-                            text = if (isId) path.labelId else path.labelEn,
-                            style = MaterialTheme.typography.labelLarge,
-                            color = UiGold
-                        )
-                        Text(
-                            text = "ATK+${path.bonusAtk} MAG+${path.bonusMag}",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = UiCream
-                        )
-                    }
-
-                    // Options
-                    Column(
-                        modifier = Modifier
-                            .weight(1f)
-                            .verticalScroll(rememberScrollState()),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        OutlinedTextField(
-                            value = name,
-                            onValueChange = { if (it.length <= 14) name = it },
-                            label = { Text(if (isId) "Nama Pahlawan" else "Hero Name") },
-                            singleLine = true,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("hero_name_input")
-                        )
-
-                        Text(if (isId) "Pilih Jalur:" else "Choose Path:", color = UiGold, style = MaterialTheme.typography.labelLarge)
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            HeroPath.entries.forEach { p ->
-                                PixelButton(
-                                    text = if (isId) p.labelId.substringAfter(" ") else p.labelEn.substringBefore(" "),
-                                    selected = path == p,
-                                    onClick = { path = p },
-                                    modifier = Modifier.weight(1f)
-                                )
-                            }
-                        }
-
-                        Text(if (isId) "Warna Kulit & Rambut:" else "Skin & Hair Palette:", color = UiGold, style = MaterialTheme.typography.labelLarge)
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                            SkinTone.entries.forEach { s ->
-                                Box(
-                                    modifier = Modifier
-                                        .size(38.dp)
-                                        .background(Color(s.mid))
-                                        .border(if (skin == s) 3.dp else 1.dp, if (skin == s) UiGold else UiShadow)
-                                        .clickable { skin = s }
-                                )
-                            }
-                            Spacer(modifier = Modifier.width(8.dp))
-                            HairColor.entries.forEach { h ->
-                                Box(
-                                    modifier = Modifier
-                                        .size(34.dp)
-                                        .background(Color(h.light))
-                                        .border(if (hair == h) 3.dp else 1.dp, if (hair == h) UiGold else UiShadow)
-                                        .clickable { hair = h }
-                                )
-                            }
-                        }
-                    }
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End)
-                ) {
-                    PixelButton(
-                        text = if (isId) "Batal" else "Cancel",
-                        danger = true,
-                        onClick = onDismiss
-                    )
-                    PixelButton(
-                        text = if (isId) "Mulai Petualangan" else "Start Adventure",
-                        onClick = { onStart(name, path, skin, hair) },
-                        testTagName = "confirm_new_game"
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
 private fun HostLanDialog(
     viewModel: GameViewModel,
     isId: Boolean,
@@ -445,11 +300,18 @@ private fun HostLanDialog(
     val localIp = remember { viewModel.lan.getLocalIpAddress() }
 
     Box(
-        modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.72f)),
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.Black.copy(alpha = 0.72f))
+            .windowInsetsPadding(WindowInsets.safeDrawing)
+            .padding(12.dp),
         contentAlignment = Alignment.Center
     ) {
-        PixelPanel(modifier = Modifier.width(460.dp)) {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        PixelPanel(modifier = Modifier.widthIn(max = 460.dp).fillMaxWidth(0.92f)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
                 Text("HOST LAN CO-OP", style = MaterialTheme.typography.headlineMedium, color = UiGold)
                 Text(
                     text = if (isId) "IP Wi-Fi Lokal Anda: $localIp" else "Your Local Wi-Fi IP: $localIp",
@@ -491,11 +353,18 @@ private fun JoinLanDialog(
     val rooms by viewModel.lan.discoveredRooms.collectAsStateWithLifecycle()
 
     Box(
-        modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.72f)),
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.Black.copy(alpha = 0.72f))
+            .windowInsetsPadding(WindowInsets.safeDrawing)
+            .padding(12.dp),
         contentAlignment = Alignment.Center
     ) {
-        PixelPanel(modifier = Modifier.width(480.dp)) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        PixelPanel(modifier = Modifier.widthIn(max = 480.dp).fillMaxWidth(0.92f)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 Text("JOIN LAN CO-OP", style = MaterialTheme.typography.headlineMedium, color = UiGold)
                 Text(
                     text = if (isId) "Mencari ruangan di Wi-Fi lokal..." else "Scanning local Wi-Fi rooms...",

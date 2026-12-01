@@ -46,6 +46,23 @@ internal class PixelGrid(val w: Int, val h: Int) {
         const val LIGHTNING_MID = 0xFFFFD93D.toInt()
         const val LIGHTNING_DARK = 0xFFB8951A.toInt()
         const val CREAM = 0xFFE8D4A2.toInt()
+
+        // R1 Goblin/Orc & R5 Slime crisp pixel palette
+        const val GOBLIN_GREEN_LIGHT = 0xFF6EEB52.toInt()
+        const val GOBLIN_GREEN_MID = 0xFF2CB830.toInt()
+        const val GOBLIN_GREEN_DARK = 0xFF156E1C.toInt()
+        const val CHARCOAL_ARMOR = 0xFF2E2A32.toInt()
+        const val CHARCOAL_DARK = 0xFF1B1820.toInt()
+        const val MAGENTA_STRAP = 0xFFD92BA8.toInt()
+        const val MINT_HIGHLIGHT = 0xFFE8FFF0.toInt()
+        const val MINT_LIGHT = 0xFF7BE88C.toInt()
+        const val MINT_MID = 0xFF3FB85C.toInt()
+        const val MINT_DARK = 0xFF207538.toInt()
+        const val WATER_HIGHLIGHT = 0xFFDDF7FF.toInt()
+        const val CLUB_LIGHT = 0xFFC86832.toInt()
+        const val CLUB_MID = 0xFF96411D.toInt()
+        const val CLUB_DARK = 0xFF5A230D.toInt()
+        const val GROUND_SHADOW = 0x551A0F05.toInt()
     }
 
     fun px(x: Int, y: Int, color: Int) {
@@ -65,6 +82,15 @@ internal class PixelGrid(val w: Int, val h: Int) {
         }
     }
 
+    fun shadedRect(x: Int, y: Int, rw: Int, rh: Int, light: Int, mid: Int, dark: Int) {
+        rect(x, y, rw, rh, mid)
+        if (rw >= 3 && rh >= 3) {
+            rect(x, y, (rw * 0.4f).toInt().coerceAtLeast(1), (rh * 0.7f).toInt().coerceAtLeast(1), light)
+            rect(x + rw - (rw * 0.28f).toInt().coerceAtLeast(1), y + 1, (rw * 0.28f).toInt().coerceAtLeast(1), rh - 1, dark)
+            rect(x + 1, y + rh - (rh * 0.22f).toInt().coerceAtLeast(1), rw - 1, (rh * 0.22f).toInt().coerceAtLeast(1), dark)
+        }
+    }
+
     fun ellipse(cx: Int, cy: Int, rx: Int, ry: Int, color: Int) {
         if (rx <= 0 || ry <= 0) return
         for (yy in cy - ry..cy + ry) {
@@ -73,6 +99,43 @@ internal class PixelGrid(val w: Int, val h: Int) {
                 val dy = (yy - cy).toFloat() / ry
                 if (dx * dx + dy * dy <= 1.0f) {
                     px(xx, yy, color)
+                }
+            }
+        }
+    }
+
+    fun shadedEllipse(cx: Int, cy: Int, rx: Int, ry: Int, light: Int, mid: Int, dark: Int) {
+        if (rx <= 0 || ry <= 0) return
+        for (yy in cy - ry..cy + ry) {
+            for (xx in cx - rx..cx + rx) {
+                val dx = (xx - cx).toFloat() / rx
+                val dy = (yy - cy).toFloat() / ry
+                if (dx * dx + dy * dy <= 1.0f) {
+                    val col = when {
+                        dx + dy < -0.35f -> light
+                        dx + dy > 0.45f -> dark
+                        else -> mid
+                    }
+                    px(xx, yy, col)
+                }
+            }
+        }
+    }
+
+    fun triangle(x0: Int, y0: Int, x1: Int, y1: Int, x2: Int, y2: Int, color: Int) {
+        val minX = minOf(x0, x1, x2)
+        val maxX = maxOf(x0, x1, x2)
+        val minY = minOf(y0, y1, y2)
+        val maxY = maxOf(y0, y1, y2)
+        fun edge(ax: Int, ay: Int, bx: Int, by: Int, cx: Int, cy: Int): Int =
+            (cx - ax) * (by - ay) - (cy - ay) * (bx - ax)
+        for (y in minY..maxY) {
+            for (x in minX..maxX) {
+                val e0 = edge(x0, y0, x1, y1, x, y)
+                val e1 = edge(x1, y1, x2, y2, x, y)
+                val e2 = edge(x2, y2, x0, y0, x, y)
+                if ((e0 >= 0 && e1 >= 0 && e2 >= 0) || (e0 <= 0 && e1 <= 0 && e2 <= 0)) {
+                    px(x, y, color)
                 }
             }
         }
@@ -92,6 +155,34 @@ internal class PixelGrid(val w: Int, val h: Int) {
             val e2 = 2 * err
             if (e2 > -dy) { err -= dy; cx += sx }
             if (e2 < dx) { err += dx; cy += sy }
+        }
+    }
+
+    fun thickLine(x0: Int, y0: Int, x1: Int, y1: Int, radius: Int, color: Int) {
+        var cx = x0
+        var cy = y0
+        val dx = abs(x1 - x0)
+        val dy = abs(y1 - y0)
+        val sx = if (x0 < x1) 1 else -1
+        val sy = if (y0 < y1) 1 else -1
+        var err = dx - dy
+        while (true) {
+            ellipse(cx, cy, radius, radius, color)
+            if (cx == x1 && cy == y1) break
+            val e2 = 2 * err
+            if (e2 > -dy) { err -= dy; cx += sx }
+            if (e2 < dx) { err += dx; cy += sy }
+        }
+    }
+
+    fun flipHorizontal() {
+        for (y in 0 until h) {
+            val row = y * w
+            for (x in 0 until w / 2) {
+                val tmp = pixels[row + x]
+                pixels[row + x] = pixels[row + (w - 1 - x)]
+                pixels[row + (w - 1 - x)] = tmp
+            }
         }
     }
 
@@ -115,9 +206,28 @@ internal class PixelGrid(val w: Int, val h: Int) {
         }
     }
 
+    /**
+     * Draws grounded pixel foot shadow ONLY on empty pixels after addOutline() so the shadow isn't outlined.
+     */
+    fun addGroundShadow(cx: Int, cy: Int, rx: Int, ry: Int) {
+        if (rx <= 0 || ry <= 0) return
+        for (yy in cy - ry..cy + ry) {
+            for (xx in cx - rx..cx + rx) {
+                if (xx !in 0 until w || yy !in 0 until h) continue
+                if (pixels[yy * w + xx] != 0) continue
+                val dx = (xx - cx).toFloat() / rx
+                val dy = (yy - cy).toFloat() / ry
+                if (dx * dx + dy * dy <= 1.0f) {
+                    pixels[yy * w + xx] = GROUND_SHADOW
+                }
+            }
+        }
+    }
+
     fun toImageBitmap(): ImageBitmap {
         val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         bmp.setPixels(pixels, 0, w, 0, 0, w, h)
         return bmp.asImageBitmap()
     }
 }
+

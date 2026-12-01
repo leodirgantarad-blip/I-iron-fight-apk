@@ -14,10 +14,12 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -28,6 +30,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
@@ -43,6 +46,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import com.example.pixel.HudFrameStyle
+import com.example.pixel.PixelArtAtlas
 import com.example.ui.theme.UiCream
 import com.example.ui.theme.UiDarkBrown
 import com.example.ui.theme.UiGold
@@ -111,6 +116,7 @@ fun PixelButton(
     selected: Boolean = false,
     danger: Boolean = false,
     icon: ImageVector? = null,
+    pixelIcon: ImageBitmap? = null,
     testTagName: String = "pixel_button_${text.lowercase().replace(" ", "_")}"
 ) {
     val interactionSource = remember { MutableInteractionSource() }
@@ -157,13 +163,16 @@ fun PixelButton(
                 drawRect(borderCol, Offset(b, b), Size(size.width - b * 2, size.height - b * 2))
                 val b2 = 4.dp.toPx()
                 drawRect(bgColor, Offset(b2, b2), Size(size.width - b2 * 2, size.height - b2 * 2))
-                // Top highlight pixel line
+                // Metallic corner rivets & bevel highlight
                 if (enabled) {
                     drawRect(
                         color = borderCol.copy(alpha = 0.35f),
                         topLeft = Offset(b2, b2),
                         size = Size(size.width - b2 * 2, 2.dp.toPx())
                     )
+                    val rv = 3.dp.toPx()
+                    drawRect(borderCol, Offset(b2 + 1f, b2 + 1f), Size(rv, rv))
+                    drawRect(borderCol, Offset(size.width - b2 - rv - 1f, b2 + 1f), Size(rv, rv))
                 }
             }
             .padding(horizontal = 14.dp, vertical = 10.dp),
@@ -173,7 +182,13 @@ fun PixelButton(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            if (icon != null) {
+            if (pixelIcon != null) {
+                PixelSpriteView(
+                    bitmap = pixelIcon,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp)
+                )
+            } else if (icon != null) {
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
@@ -189,6 +204,66 @@ fun PixelButton(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
+        }
+    }
+}
+
+/**
+ * Circular metallic/wooden RPG mobile button matching Reference R3 (no plain-text buttons, no emojis).
+ */
+@Composable
+fun PixelRoundSpriteButton(
+    iconBitmap: ImageBitmap,
+    contentDescription: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    frameStyle: HudFrameStyle = HudFrameStyle.STEEL,
+    tierColorArgb: Int? = null,
+    size: Dp = 50.dp,
+    iconSize: Dp = 26.dp,
+    enabled: Boolean = true,
+    testTagName: String? = null,
+    overlayContent: (@Composable BoxScope.() -> Unit)? = null
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (isPressed && enabled) 0.93f else 1f,
+        animationSpec = tween(durationMillis = 90),
+        label = "round_btn_scale"
+    )
+    val frameBmp = remember(frameStyle, tierColorArgb) {
+        PixelArtAtlas.getRoundFrame(frameStyle, tierColorArgb)
+    }
+
+    Box(
+        modifier = modifier
+            .minimumInteractiveComponentSize()
+            .size(size)
+            .scale(scale)
+            .alpha(if (enabled) 1f else 0.65f)
+            .clip(CircleShape)
+            .then(if (testTagName != null) Modifier.testTag(testTagName) else Modifier)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                enabled = enabled,
+                onClick = onClick
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        PixelSpriteView(
+            bitmap = frameBmp,
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize()
+        )
+        PixelSpriteView(
+            bitmap = iconBitmap,
+            contentDescription = contentDescription,
+            modifier = Modifier.size(iconSize)
+        )
+        if (overlayContent != null) {
+            overlayContent()
         }
     }
 }
@@ -234,7 +309,7 @@ fun PixelSpriteView(
 }
 
 /**
- * Classic RPG pixel bar (HP / MP / STA / XP).
+ * Classic RPG dark-metal framed bar (HP / MP / STA / Boss) matching Reference R3.
  */
 @Composable
 fun PixelStatBar(
@@ -251,31 +326,41 @@ fun PixelStatBar(
     Row(
         modifier = modifier,
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp)
+        horizontalArrangement = Arrangement.spacedBy(5.dp)
     ) {
         Text(
             text = label,
             style = MaterialTheme.typography.labelSmall,
             color = UiWhite,
-            modifier = Modifier.background(UiShadow.copy(alpha = 0.7f)).padding(horizontal = 4.dp, vertical = 1.dp)
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier
+                .background(Color(0xFF2B2830))
+                .border(1.dp, Color(0xFF7D828C))
+                .padding(horizontal = 4.dp, vertical = 1.dp)
         )
         Box(
             modifier = Modifier
                 .size(width, height)
-                .border(2.dp, UiShadow)
-                .background(Color(0xFF23170D))
-                .padding(2.dp)
+                .drawBehind {
+                    // Outer shadow & brushed dark steel bezel
+                    drawRect(UiShadow)
+                    val rim = 1.5.dp.toPx()
+                    drawRect(Color(0xFF8C929E), Offset(rim, rim), Size(size.width - rim * 2, size.height - rim * 2))
+                    val inner = 2.5.dp.toPx()
+                    drawRect(Color(0xFF201C24), Offset(inner, inner), Size(size.width - inner * 2, size.height - inner * 2))
+                }
+                .padding(3.dp)
         ) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth(ratio)
-                    .heightIn(min = height - 4.dp)
+                    .heightIn(min = (height - 6.dp).coerceAtLeast(4.dp))
                     .background(fillColor)
                     .drawBehind {
                         drawRect(
                             color = highlightColor,
                             topLeft = Offset.Zero,
-                            size = Size(size.width, (size.height * 0.3f).coerceAtLeast(2f))
+                            size = Size(size.width, (size.height * 0.34f).coerceAtLeast(2f))
                         )
                     }
             )

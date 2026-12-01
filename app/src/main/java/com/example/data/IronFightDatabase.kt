@@ -10,6 +10,8 @@ import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import com.example.model.*
 import kotlinx.coroutines.flow.Flow
 import org.json.JSONArray
@@ -38,7 +40,19 @@ data class SaveSlotEntity(
     val equippedSkillsJson: String,
     val questsJson: String,
     val openedChestsJson: String,
-    val updatedAt: Long = System.currentTimeMillis()
+    val worldTimeSeconds: Float = WorldTimeConfig.DEFAULT_START_TIME_SECONDS,
+    val updatedAt: Long = System.currentTimeMillis(),
+    val genderId: String = CharacterGender.MALE.id,
+    val hairStyleId: String = HairStyle.SHORT.id,
+    val outfitStyleId: String = OutfitStyle.DEFAULT.id,
+    val accessoryId: String = HeroAccessory.NONE.id,
+    val storyFlagsJson: String = "{}",
+    val viewedChaptersJson: String = "[]",
+    val currentDungeonFloor: Int = 1,
+    val highestDungeonFloor: Int = 0,
+    val dungeonReturnZone: String = ZoneId.FOREST.id,
+    val dungeonReturnX: Float = 944f,
+    val dungeonReturnY: Float = 208f
 )
 
 @Entity(tableName = "settings")
@@ -50,7 +64,9 @@ data class SettingsEntity(
     val showFps: Boolean = false,
     val vibration: Boolean = true,
     val controlMode: String = ControlMode.JOYSTICK.name,
-    val language: String = AppLanguage.ID.code
+    val language: String = AppLanguage.ID.code,
+    val effectQuality: String = EffectQuality.HIGH.name,
+    val hudLayoutJson: String = "{}"
 )
 
 @Dao
@@ -79,7 +95,7 @@ interface SettingsDao {
 
 @Database(
     entities = [SaveSlotEntity::class, SettingsEntity::class],
-    version = 1,
+    version = 6,
     exportSchema = false
 )
 abstract class IronFightDatabase : RoomDatabase() {
@@ -90,13 +106,55 @@ abstract class IronFightDatabase : RoomDatabase() {
         @Volatile
         private var INSTANCE: IronFightDatabase? = null
 
+        val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE settings ADD COLUMN effectQuality TEXT NOT NULL DEFAULT 'HIGH'")
+                db.execSQL("ALTER TABLE settings ADD COLUMN hudLayoutJson TEXT NOT NULL DEFAULT '{}'")
+            }
+        }
+
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE save_slots ADD COLUMN worldTimeSeconds REAL NOT NULL DEFAULT 900.0")
+            }
+        }
+
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE save_slots ADD COLUMN genderId TEXT NOT NULL DEFAULT 'male'")
+                db.execSQL("ALTER TABLE save_slots ADD COLUMN hairStyleId TEXT NOT NULL DEFAULT 'short'")
+                db.execSQL("ALTER TABLE save_slots ADD COLUMN outfitStyleId TEXT NOT NULL DEFAULT 'default'")
+                db.execSQL("ALTER TABLE save_slots ADD COLUMN accessoryId TEXT NOT NULL DEFAULT 'none'")
+            }
+        }
+
+        val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE save_slots ADD COLUMN storyFlagsJson TEXT NOT NULL DEFAULT '{}'")
+                db.execSQL("ALTER TABLE save_slots ADD COLUMN viewedChaptersJson TEXT NOT NULL DEFAULT '[]'")
+            }
+        }
+
+        val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE save_slots ADD COLUMN currentDungeonFloor INTEGER NOT NULL DEFAULT 1")
+                db.execSQL("ALTER TABLE save_slots ADD COLUMN highestDungeonFloor INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE save_slots ADD COLUMN dungeonReturnZone TEXT NOT NULL DEFAULT 'biome_forest'")
+                db.execSQL("ALTER TABLE save_slots ADD COLUMN dungeonReturnX REAL NOT NULL DEFAULT 944.0")
+                db.execSQL("ALTER TABLE save_slots ADD COLUMN dungeonReturnY REAL NOT NULL DEFAULT 208.0")
+            }
+        }
+
         fun getInstance(context: Context): IronFightDatabase {
             return INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(
                     context.applicationContext,
                     IronFightDatabase::class.java,
                     "iron_fight_local.db"
-                ).build().also { INSTANCE = it }
+                )
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+                    .build()
+                    .also { INSTANCE = it }
             }
         }
     }
@@ -109,6 +167,14 @@ class GameRepository(private val db: IronFightDatabase) {
     suspend fun getSaveOnce(): SaveSlotEntity? = db.saveDao().getSaveOnce()
 
     suspend fun saveSettings(state: SettingsState) {
+        val hudObj = JSONObject().apply {
+            state.hudOffsets.forEach { (id, off) ->
+                put(id, JSONObject().apply {
+                    put("x", off.xDp.toDouble())
+                    put("y", off.yDp.toDouble())
+                })
+            }
+        }
         db.settingsDao().saveSettings(
             SettingsEntity(
                 id = 1,
@@ -118,7 +184,9 @@ class GameRepository(private val db: IronFightDatabase) {
                 showFps = state.showFps,
                 vibration = state.vibration,
                 controlMode = state.controlMode.name,
-                language = state.language.code
+                language = state.language.code,
+                effectQuality = state.effectQuality.name,
+                hudLayoutJson = hudObj.toString()
             )
         )
     }
@@ -143,7 +211,16 @@ class GameRepository(private val db: IronFightDatabase) {
         unlockedSkills: Set<String>,
         equippedSkills: List<String?>,
         quests: Map<String, QuestProgress>,
-        openedChests: Set<String>
+        openedChests: Set<String>,
+        worldTimeSeconds: Float,
+        appearance: CharacterAppearance = CharacterAppearance(),
+        storyFlags: Map<String, String> = emptyMap(),
+        viewedChapters: Set<Int> = emptySet(),
+        currentDungeonFloor: Int = 1,
+        highestDungeonFloor: Int = 0,
+        dungeonReturnZone: ZoneId = ZoneId.FOREST,
+        dungeonReturnX: Float = 944f,
+        dungeonReturnY: Float = 208f
     ) {
         val invArr = JSONArray().apply {
             inventory.forEach { entry ->
@@ -176,6 +253,13 @@ class GameRepository(private val db: IronFightDatabase) {
         }
         val chestsArr = JSONArray().apply { openedChests.forEach { put(it) } }
 
+        val flagsObj = JSONObject().apply {
+            storyFlags.forEach { (k, v) -> put(k, v) }
+        }
+        val chaptersArr = JSONArray().apply {
+            viewedChapters.sorted().forEach { put(it) }
+        }
+
         db.saveDao().saveGame(
             SaveSlotEntity(
                 id = 1,
@@ -199,13 +283,40 @@ class GameRepository(private val db: IronFightDatabase) {
                 equippedSkillsJson = equippedArr.toString(),
                 questsJson = questsArr.toString(),
                 openedChestsJson = chestsArr.toString(),
-                updatedAt = System.currentTimeMillis()
+                worldTimeSeconds = worldTimeSeconds,
+                updatedAt = System.currentTimeMillis(),
+                genderId = appearance.gender.id,
+                hairStyleId = appearance.hairStyle.id,
+                outfitStyleId = appearance.outfitStyle.id,
+                accessoryId = appearance.accessory.id,
+                storyFlagsJson = flagsObj.toString(),
+                viewedChaptersJson = chaptersArr.toString(),
+                currentDungeonFloor = currentDungeonFloor.coerceAtLeast(1),
+                highestDungeonFloor = highestDungeonFloor.coerceAtLeast(0),
+                dungeonReturnZone = dungeonReturnZone.id,
+                dungeonReturnX = dungeonReturnX,
+                dungeonReturnY = dungeonReturnY
             )
         )
     }
 
     fun parseSettings(entity: SettingsEntity?): SettingsState {
         if (entity == null) return SettingsState()
+        val offsets = runCatching {
+            val obj = JSONObject(entity.hudLayoutJson)
+            buildMap {
+                obj.keys().forEach { key ->
+                    val item = obj.optJSONObject(key) ?: return@forEach
+                    put(
+                        key,
+                        HudOffset(
+                            xDp = item.optDouble("x", 0.0).toFloat(),
+                            yDp = item.optDouble("y", 0.0).toFloat()
+                        )
+                    )
+                }
+            }
+        }.getOrDefault(emptyMap())
         return SettingsState(
             bgmVolume = entity.bgmVolume,
             sfxVolume = entity.sfxVolume,
@@ -213,7 +324,9 @@ class GameRepository(private val db: IronFightDatabase) {
             showFps = entity.showFps,
             vibration = entity.vibration,
             controlMode = runCatching { ControlMode.valueOf(entity.controlMode) }.getOrDefault(ControlMode.JOYSTICK),
-            language = if (entity.language == AppLanguage.EN.code) AppLanguage.EN else AppLanguage.ID
+            language = if (entity.language == AppLanguage.EN.code) AppLanguage.EN else AppLanguage.ID,
+            effectQuality = runCatching { EffectQuality.valueOf(entity.effectQuality) }.getOrDefault(EffectQuality.HIGH),
+            hudOffsets = offsets
         )
     }
 
@@ -272,4 +385,22 @@ class GameRepository(private val db: IronFightDatabase) {
             }
         }
     }.getOrDefault(emptyMap())
+
+    fun parseStringMap(json: String): Map<String, String> = runCatching {
+        val obj = JSONObject(json)
+        buildMap {
+            obj.keys().forEach { k ->
+                put(k, obj.optString(k, ""))
+            }
+        }
+    }.getOrDefault(emptyMap())
+
+    fun parseIntSet(json: String): Set<Int> = runCatching {
+        val arr = JSONArray(json)
+        buildSet {
+            for (i in 0 until arr.length()) {
+                add(arr.getInt(i))
+            }
+        }
+    }.getOrDefault(emptySet())
 }

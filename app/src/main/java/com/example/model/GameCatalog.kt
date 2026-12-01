@@ -119,8 +119,8 @@ object GameCatalog {
             "Fresh village loaf restoring 45 HP.", "Roti desa segar pulihkan 45 HP.", 15, healHp = 45),
         GameItem("magic_scroll", "Magic Scroll", "Gulungan Sihir", ItemCategory.CONSUMABLE, Rarity.RARE,
             "Restores 100 MP with arcane surge.", "Memulihkan 100 MP secara instan.", 95, restoreMp = 100),
-        GameItem("teleport_scroll", "Teleport Scroll", "Gulungan Teleport", ItemCategory.CONSUMABLE, Rarity.RARE,
-            "Warps hero back to Ars Village.", "Membawa pahlawan kembali ke Desa Ars.", 80),
+        GameItem("teleport_scroll", "Wayfarer Ration", "Bekal Pengelana", ItemCategory.CONSUMABLE, Rarity.RARE,
+            "Spiced trail provisions restoring 55 HP and 70 Stamina.", "Bekal perjalanan berbumbu pulihkan 55 HP & 70 Stamina.", 80, healHp = 55, restoreSta = 70),
 
         // --- MATERIALS (18) ---
         GameItem("iron_ore", "Iron Ore", "Bijih Besi", ItemCategory.MATERIAL, Rarity.COMMON,
@@ -262,7 +262,27 @@ object GameCatalog {
             SkillTier.GOD, ElementType.HOLY, 0, 0f, 0f, prereqIds = listOf("ps_steel_body"), isPassive = true)
     )
 
-    val skillMap: Map<String, SkillNode> = skills.associateBy { it.id }
+    // Draft starter skills for the 4 new Fase 7 roles (awaiting final balance confirmation)
+    val roleStarterSkills: List<SkillNode> = listOf(
+        SkillNode("as_shadow_step", 0, 0, "Shadow Lunge", "Tusukan Bayangan",
+            "[Draft] High-crit shadow strike dealing 1.9x swift damage.",
+            "[Draf] Serangan bayangan cepat dengan 1.9x daya serang & kritis tinggi.",
+            SkillTier.BEGINNER, ElementType.DARK, 10, 3.0f, 1.9f),
+        SkillNode("ar_pierce_shot", 0, 1, "Piercing Arrow", "Panah Penembus",
+            "[Draft] Long-range wind arrow projectile for kiting at 1.75x damage.",
+            "[Draf] Tembakan panah angin jarak jauh 1.75x untuk menjaga jarak.",
+            SkillTier.BEGINNER, ElementType.WIND, 9, 2.8f, 1.75f),
+        SkillNode("bd_pilfer_strike", 0, 2, "Pilfer Strike", "Sabetan Rampok",
+            "[Draft] Swift 1.65x slash that steals bonus Gold from struck enemies.",
+            "[Draf] Tebasan cepat 1.65x yang mencuri Gold tambahan dari musuh.",
+            SkillTier.BEGINNER, ElementType.PHYSICAL, 8, 3.2f, 1.65f),
+        SkillNode("rg_aegis_bastion", 0, 3, "Royal Aegis", "Perisai Kerajaan",
+            "[Draft] Shield slam (1.2x) + protective aura & +45 HP recovery.",
+            "[Draf] Hantaman perisai (1.2x) + aura pelindung & pulih +45 HP.",
+            SkillTier.BEGINNER, ElementType.HOLY, 12, 7.0f, 1.2f, healAmount = 45, buffDurationSec = 10f)
+    )
+
+    val skillMap: Map<String, SkillNode> = (skills + roleStarterSkills).associateBy { it.id }
 
     // =====================================================
     // 3. CRAFTING RECIPES
@@ -303,62 +323,70 @@ object GameCatalog {
     )
 
     // =====================================================
-    // 4. MONSTER BESTIARY (14 MONSTERS + 2 BOSSES)
+    // 4. MONSTER BESTIARY (16 MONSTERS + 2 BOSSES)
     // =====================================================
     val monsters: List<MonsterSpec> = listOf(
-        MonsterSpec("slime", "Green Slime", "Slime Hijau", MonsterRank.F, 32, 32, 42, 6, 48f, 170f, 34f, 18, 12,
+        MonsterSpec("slime", "Green Slime", "Slime Hijau", MonsterRank.F, 36, 36, 42, 6, 48f, 170f, 34f, 18, 12,
             listOf("slime_gel", "herb"), ElementType.WIND,
             loreEn = "Gelatinous blob roaming the outskirts of Ars.",
             loreId = "Gumpalan gel kenyal di pinggiran Desa Ars."),
-        MonsterSpec("giant_bat", "Giant Bat", "Kelelawar Raksasa", MonsterRank.F, 32, 32, 48, 8, 72f, 190f, 36f, 22, 15,
+        MonsterSpec("water_slime", "Aqua Slime", "Slime Air Biru", MonsterRank.F, 36, 36, 46, 7, 50f, 175f, 34f, 20, 14,
+            listOf("slime_gel", "herb"), ElementType.WATER,
+            loreEn = "Refreshing azure slime bouncing along Azure Coast shores.",
+            loreId = "Slime biru menyegarkan yang melompat di tepi Pantai Biru."),
+        MonsterSpec("forest_wolf", "Forest Wolf", "Serigala Hutan", MonsterRank.E, 54, 42, 78, 12, 92f, 225f, 40f, 34, 22,
+            listOf("fang", "leather"), ElementType.WIND,
+            loreEn = "Swift silver-furred pack hunter prowling Whispering Forest.",
+            loreId = "Pemburu lincah berbulu perak yang berpatroli di Hutan Rimba."),
+        MonsterSpec("giant_bat", "Giant Bat", "Kelelawar Raksasa", MonsterRank.F, 40, 36, 48, 8, 72f, 190f, 36f, 22, 15,
             listOf("bat_wing", "herb"), ElementType.DARK,
             loreEn = "Nocturnal flyer lurking inside caves and ruins.",
             loreId = "Pemburu malam bersayap ungu di dalam gua."),
-        MonsterSpec("assault_dog", "Assault Dog", "Anjing Penyerang", MonsterRank.F, 32, 32, 58, 10, 88f, 210f, 38f, 26, 18,
+        MonsterSpec("assault_dog", "Assault Dog", "Anjing Penyerang", MonsterRank.F, 44, 38, 58, 10, 88f, 210f, 38f, 26, 18,
             listOf("fang", "leather"), ElementType.EARTH,
             loreEn = "Swift desert hound with razor fangs.",
             loreId = "Anjing gurun cepat bertaring tajam."),
-        MonsterSpec("goblin", "Goblin Raider", "Perampok Goblin", MonsterRank.E, 32, 48, 85, 13, 66f, 210f, 42f, 38, 25,
+        MonsterSpec("goblin", "Goblin Raider", "Perampok Goblin", MonsterRank.E, 48, 54, 85, 13, 66f, 210f, 44f, 38, 25,
             listOf("goblin_ear", "iron_ore", "bread"), ElementType.WIND,
-            loreEn = "Small cunning humanoid wielding a crude dagger.",
-            loreId = "Goblin licik bersenjata belati kasar."),
-        MonsterSpec("wild_boar", "Wild Boar", "Babi Hutan", MonsterRank.E, 48, 32, 105, 15, 76f, 200f, 44f, 44, 28,
+            loreEn = "Muscular cunning goblin wielding a notched wooden club.",
+            loreId = "Goblin berotot pembawa gada kayu bergerigi."),
+        MonsterSpec("wild_boar", "Wild Boar", "Babi Hutan", MonsterRank.E, 54, 42, 105, 15, 76f, 200f, 44f, 44, 28,
             listOf("boar_meat", "boar_tusk"), ElementType.EARTH,
             loreEn = "Aggressive beast that charges through tall grass.",
             loreId = "Babi hutan agresif yang menerjang rumput."),
-        MonsterSpec("terminate_boar", "Terminate Boar", "Babi Raksasa", MonsterRank.D, 64, 48, 175, 22, 74f, 220f, 52f, 75, 48,
+        MonsterSpec("terminate_boar", "Terminate Boar", "Babi Raksasa", MonsterRank.D, 72, 54, 175, 22, 74f, 220f, 52f, 75, 48,
             listOf("boar_tusk", "boar_meat", "leather"), ElementType.EARTH,
             loreEn = "Horned colossal boar covered in natural armor.",
             loreId = "Babi raksasa bertanduk dengan zirah alami."),
-        MonsterSpec("orc_warrior", "Orc Warrior", "Prajurit Orc", MonsterRank.D, 48, 64, 210, 26, 60f, 220f, 54f, 92, 60,
+        MonsterSpec("orc_warrior", "Orc Warrior", "Prajurit Orc", MonsterRank.D, 64, 72, 210, 26, 60f, 220f, 56f, 92, 60,
             listOf("iron_ore", "steel_ingot", "health_potion"), ElementType.EARTH,
-            loreEn = "Muscular axe-wielding brute from demon borderlands.",
-            loreId = "Orc kekar pembawa kapak dari perbatasan iblis."),
-        MonsterSpec("poison_spider", "Poison Spider", "Laba-Laba Racun", MonsterRank.C, 48, 48, 240, 29, 75f, 230f, 50f, 115, 72,
+            loreEn = "Muscular spiked-pauldron brute wielding a heavy jagged war-club.",
+            loreId = "Orc kekar berzirah bahu berduri pembawa gada perang besar."),
+        MonsterSpec("poison_spider", "Poison Spider", "Laba-Laba Racun", MonsterRank.C, 54, 54, 240, 29, 75f, 230f, 50f, 115, 72,
             listOf("poison_sac", "fang", "antidote"), ElementType.DARK,
             loreEn = "Venomous arachnid weaving traps in Ratakia.",
             loreId = "Laba-laba beracun penghuni lorong Ratakia."),
-        MonsterSpec("red_leaf_tiger", "Red Leaf Tiger", "Macan Daun Merah", MonsterRank.C, 64, 48, 290, 34, 96f, 250f, 56f, 145, 90,
+        MonsterSpec("red_leaf_tiger", "Red Leaf Tiger", "Macan Daun Merah", MonsterRank.C, 72, 54, 290, 34, 96f, 250f, 56f, 145, 90,
             listOf("tiger_pelt", "fang", "magic_herb"), ElementType.FIRE,
             loreEn = "Crimson predator marked with emerald leaf crests.",
             loreId = "Pemangsa merah cepat berpola daun hijau."),
-        MonsterSpec("dark_mage", "Dark Mage", "Penyihir Gelap", MonsterRank.B, 48, 64, 340, 38, 56f, 270f, 175f, 180, 115,
+        MonsterSpec("dark_mage", "Dark Mage", "Penyihir Gelap", MonsterRank.B, 56, 72, 340, 38, 56f, 270f, 175f, 180, 115,
             listOf("magic_stone", "mana_potion", "magic_herb"), ElementType.DARK,
             loreEn = "Hooded caster firing dark arcane bolts from afar.",
             loreId = "Penyihir berjubah gelap penembak sihir jarak jauh."),
-        MonsterSpec("karentosaurus", "Karentosaurus", "Karentosaurus", MonsterRank.B, 96, 64, 460, 44, 72f, 250f, 68f, 235, 150,
+        MonsterSpec("karentosaurus", "Karentosaurus", "Karentosaurus", MonsterRank.B, 104, 72, 460, 44, 72f, 250f, 68f, 235, 150,
             listOf("dino_scale", "fang", "boar_meat"), ElementType.FIRE,
             loreEn = "Massive crimson reptile dominating Rapan sands.",
             loreId = "Reptil raksasa penguasa gurun Rapan."),
-        MonsterSpec("iron_golem", "Iron Golem", "Golem Besi", MonsterRank.A, 64, 96, 650, 52, 48f, 240f, 66f, 340, 220,
+        MonsterSpec("iron_golem", "Iron Golem", "Golem Besi", MonsterRank.A, 72, 102, 650, 52, 48f, 240f, 66f, 340, 220,
             listOf("iron_core", "steel_ingot", "iron_ore"), ElementType.EARTH,
             loreEn = "Ancient automaton powered by a glowing core.",
             loreId = "Konstruk batu-besi kuno bertenaga inti sihir."),
-        MonsterSpec("red_dragon", "Red Dragon", "Naga Merah", MonsterRank.A, 128, 96, 820, 62, 74f, 280f, 165f, 460, 310,
+        MonsterSpec("red_dragon", "Red Dragon", "Naga Merah", MonsterRank.A, 132, 102, 820, 62, 74f, 280f, 165f, 460, 310,
             listOf("dragon_scale", "magic_stone", "elixir"), ElementType.FIRE,
             loreEn = "Winged drake raining scorching fire breath.",
             loreId = "Naga bersayap lebar penyembur napas api."),
-        MonsterSpec("ancient_wyrm", "Ancient Wyrm", "Naga Kuno Emas", MonsterRank.S, 192, 128, 1250, 76, 68f, 300f, 180f, 750, 520,
+        MonsterSpec("ancient_wyrm", "Ancient Wyrm", "Naga Kuno Emas", MonsterRank.S, 184, 136, 1250, 76, 68f, 300f, 180f, 750, 520,
             listOf("dragon_scale", "magic_stone", "elixir"), ElementType.HOLY,
             loreEn = "S-Rank golden dragon etched with ancient runes.",
             loreId = "Naga emas peringkat S bertatahkan rune kuno."),
@@ -377,49 +405,73 @@ object GameCatalog {
     val monsterMap: Map<String, MonsterSpec> = monsters.associateBy { it.id }
 
     // =====================================================
-    // 5. QUESTS
+    // 5. QUESTS (CHAPTER 1-4 MAIN & SIDE QUESTS)
     // =====================================================
     val quests: List<QuestData> = listOf(
+        // Chapter 1
         QuestData("q_ars_slimes", "Clear the Outskirts", "Bersihkan Pinggiran Ars",
             "Defeat 4 Green Slimes threatening Ars Village crops.",
             "Kalahkan 4 Slime Hijau yang mengganggu ladang Desa Ars.",
-            "slime", 4, 120, 90, "iron_sword"),
+            "slime", 4, 120, 90, "iron_sword", chapter = 1, isMainQuest = true),
+        QuestData("q_ars_wolves", "Whispering Wolf Threat", "Ancaman Serigala Rimba",
+            "Defeat 3 Forest Wolves stalking caravans outside Ars Grand Gate.",
+            "Kalahkan 3 Serigala Hutan yang mengintai karavan di luar Gerbang Ars.",
+            "forest_wolf", 3, 160, 130, "hunters_bow", chapter = 1, isMainQuest = false),
+        QuestData("q_beach_slimes", "Azure Pier Watch", "Penjaga Dermaga Pantai Biru",
+            "Clear 3 Aqua Slimes crowding Azure Coast pier for Marlon.",
+            "Kalahkan 3 Slime Air Biru di sekitar dermaga Pantai Biru untuk Marlon.",
+            "water_slime", 3, 140, 110, "fish_soup", chapter = 1, isMainQuest = false),
+
+        // Chapter 2
         QuestData("q_sharia_goblins", "Road to Sharia", "Jalur Menuju Sharia",
             "Defeat 4 Goblin Raiders patrolling the wild roads.",
             "Kalahkan 4 Perampok Goblin di jalan liar.",
-            "goblin", 4, 220, 180, "ring_of_str"),
+            "goblin", 4, 220, 180, "ring_of_str", chapter = 2, isMainQuest = true),
+        QuestData("q_sharia_orcs", "Alchemist's Orc Study", "Riset Orc Rimba",
+            "Defeat 3 Orc Warriors in Whispering Forest for Lyra's elixir study.",
+            "Kalahkan 3 Prajurit Orc di Hutan Rimba untuk penelitian ramuan Lyra.",
+            "orc_warrior", 3, 280, 220, "mana_potion", chapter = 2, isMainQuest = false),
+
+        // Chapter 3
         QuestData("q_ratakia_boss", "Trial of the Sword Champion", "Ujian Juara Pedang",
-            "Defeat Gal Farion in Ratakia Dungeon.",
-            "Kalahkan Bos Gal Farion di Dungeon Ratakia.",
-            "gal_farion", 1, 900, 1000, "sword_god_fragment"),
+            "Defeat Gal Farion (Ksatria Tengkorak Emas) in Ratakia Citadel.",
+            "Kalahkan Bos Gal Farion (Ksatria Tengkorak Emas) di Benteng Ratakia.",
+            "gal_farion", 1, 900, 1000, "sword_god_fragment", chapter = 3, isMainQuest = true),
         QuestData("q_rapan_beasts", "Desert Predators", "Pemangsa Gurun",
             "Defeat 3 Red Leaf Tigers in Rapan Desert.",
             "Kalahkan 3 Macan Daun Merah di Gurun Rapan.",
-            "red_leaf_tiger", 3, 450, 400, "amulet_of_health"),
+            "red_leaf_tiger", 3, 450, 400, "amulet_of_health", chapter = 3, isMainQuest = false),
+
+        // Chapter 4
         QuestData("q_roa_finale", "Shatter the Fragment", "Hancurkan Pecahan Gelap",
             "Defeat Laplace Fragment at Roa Fortress.",
             "Kalahkan Bos Akhir Laplace Fragment di Benteng Roa.",
-            "laplace_fragment", 1, 2000, 2500, "crown")
+            "laplace_fragment", 1, 2000, 2500, "crown", chapter = 4, isMainQuest = true),
+        QuestData("q_rikarisu_dragons", "Rikarisu Dragon Hunt", "Pemburu Naga Rikarisu",
+            "Defeat 2 Red Dragons circling Rikarisu Obsidian Keep for Vex.",
+            "Kalahkan 2 Naga Merah di luar Menara Obsidian Rikarisu untuk Vex.",
+            "red_dragon", 2, 1200, 1300, "flame_sword", chapter = 4, isMainQuest = false)
     )
 
     val questMap: Map<String, QuestData> = quests.associateBy { it.id }
 
     // =====================================================
-    // 6. IMPORTANT NPCs (7) + CITIZENS
+    // 6. IMPORTANT NPCs (OUTDOOR, OUTSIDE-GATE & INTERIOR)
     // =====================================================
     val npcs: List<NpcSpec> = listOf(
+        // --- ARS ---
         NpcSpec(
             id = "village_girl",
             nameEn = "Elin", nameId = "Elin",
             roleEn = "Village Girl", roleId = "Gadis Desa",
             zoneId = ZoneId.ARS, tileX = 11, tileY = 9,
             dialogueEn = listOf(
-                "Welcome to Ars Village, traveler! The meadow has been restless lately.",
-                "Green Slimes crept near the eastern river bridge. Could you help clear 4 of them?"
+                "Welcome to Ars Village! Walk into any door to visit our buildings, or pass the Grand Gate east for adventure.",
+                "Green Slimes crept outside the eastern gate. Could you help clear 4 of them?"
             ),
             dialogueId = listOf(
-                "Selamat datang di Desa Ars, petualang! Padang rumput sedang gelisah belakangan ini.",
-                "Slime Hijau mendekati jembatan sungai timur. Bisakah kau kalahkan 4 Slime untuk kami?"
+                "Selamat datang di Desa Ars! Masuklah ke pintu bangunan untuk melihat interiornya, atau lewati Gerbang Besar ke timur.",
+                "Slime Hijau berkeliaran di luar gerbang timur. Bisakah kau kalahkan 4 Slime untuk kami?"
             ),
             questId = "q_ars_slimes"
         ),
@@ -427,117 +479,384 @@ object GameCatalog {
             id = "blacksmith",
             nameEn = "Bram the Smith", nameId = "Bram Pandai Besi",
             roleEn = "Blacksmith", roleId = "Pandai Besi",
-            zoneId = ZoneId.ARS, tileX = 6, tileY = 8,
+            zoneId = ZoneId.ARS, tileX = 6, tileY = 4,
             dialogueEn = listOf(
-                "Need sharper steel? Bring me Iron Ore or Steel Ingots and I'll forge a blade worthy of a champion.",
+                "Welcome inside my Smithy! Bring me Iron Ore or Steel Ingots and I'll forge a blade worthy of a champion.",
                 "Open the Forge Station or browse my starter gear!"
             ),
             dialogueId = listOf(
-                "Butuh bilah lebih tajam? Bawa Bijih Besi atau Batangan Baja untuk kutempa jadi senjata hebat!",
+                "Selamat datang di Bengkelku! Bawa Bijih Besi atau Batangan Baja untuk kutempa jadi senjata hebat!",
                 "Gunakan Stasiun Tempa atau beli perlengkapan awal dariku!"
             ),
             shopItemIds = listOf("wooden_sword", "iron_sword", "steel_sword", "leather_vest", "iron_armor", "iron_helm", "iron_boots"),
-            station = CraftingStation.BLACKSMITH
+            station = CraftingStation.BLACKSMITH,
+            interiorId = "ars_smithy"
         ),
         NpcSpec(
             id = "cook",
             nameEn = "Chef Torin", nameId = "Koki Torin",
-            roleEn = "Village Cook", roleId = "Koki Desa",
-            zoneId = ZoneId.ARS, tileX = 15, tileY = 12,
+            roleEn = "Beastman Tavern Chef", roleId = "Koki Beastman",
+            zoneId = ZoneId.ARS, tileX = 7, tileY = 4,
             dialogueEn = listOf(
-                "An empty stomach makes a slow sword! Warm soup and grilled boar meat keep adventurers alive.",
-                "Take a look at my campfire kitchen or grab fresh rations."
+                "*Sniff-sniff!* My bear-kin nose never lies—fresh boar roast sizzles in Torin's Tavern!",
+                "Take a look at my kitchen or grab warm rations for the road."
             ),
             dialogueId = listOf(
-                "Perut kosong membuat ayunan pedang lambat! Sup hangat dan daging panggang menyelamatkan nyawa.",
-                "Coba masak di dapurku atau beli bekal segar!"
+                "*Hendus-hendus!* Hidung Beastman-ku tak pernah bohong—daging babi panggang segar sudah siap di Kedai Torin!",
+                "Coba masak di dapurku atau beli bekal hangat sebelum jalan!"
             ),
             shopItemIds = listOf("bread", "grilled_meat", "fish_soup", "stamina_potion"),
-            station = CraftingStation.COOK
+            station = CraftingStation.COOK,
+            interiorId = "ars_tavern",
+            race = NpcRace.BEASTMAN
         ),
+        NpcSpec(
+            id = "citizen_01",
+            nameEn = "Townsman Kai", nameId = "Warga Kai",
+            roleEn = "Village Elder Aide", roleId = "Tetua Balai",
+            zoneId = ZoneId.ARS, tileX = 7, tileY = 4,
+            dialogueEn = listOf("Ars Village Hall preserves records of the Whispering Forest to the north and Azure Coast to the south."),
+            dialogueId = listOf("Balai Desa Ars mencatat jalur menuju Hutan Rimba di utara dan Pantai Biru di selatan."),
+            isCitizen = true,
+            interiorId = "ars_main_hall",
+            activePhases = setOf(TimePhase.PAGI, TimePhase.SIANG, TimePhase.SORE)
+        ),
+        NpcSpec(
+            id = "merchant_ars_out",
+            nameEn = "Peddler Jonas", nameId = "Pedagang Jonas",
+            roleEn = "Gate Merchant", roleId = "Pedagang Gerbang",
+            zoneId = ZoneId.ARS, tileX = 22, tileY = 10,
+            dialogueEn = listOf("Heading beyond the Grand Gate? Stock up on potions and travel rations before entering Whispering Forest!"),
+            dialogueId = listOf("Mau bertualang di luar Gerbang Besar? Siapkan ramuan dan roti sebelum masuk ke Hutan Rimba!"),
+            shopItemIds = listOf("health_potion", "bread", "wooden_bow", "traveler_boots"),
+            questId = "q_ars_wolves",
+            activePhases = setOf(TimePhase.PAGI, TimePhase.SIANG, TimePhase.SORE)
+        ),
+        NpcSpec(
+            id = "deren_ars",
+            nameEn = "Deren", nameId = "Deren",
+            roleEn = "Royal Horse Courier", roleId = "Penunggang Kuda",
+            zoneId = ZoneId.ARS, tileX = 15, tileY = 11,
+            dialogueEn = listOf(
+                "Whoa there, steady! I am Deren, royal courier rider of Sharia.",
+                "Instant warps are gone—climb onto the saddle and I will ride you straight to Sharia Capital or nearby regions!"
+            ),
+            dialogueId = listOf(
+                "Tenang, kuda! Aku Deren, penunggang kuda kurir resmi Kerajaan Sharia.",
+                "Sihir teleportasi instan sudah tiada—naiklah ke pelana, kuantar kau ke Ibukota Sharia atau wilayah terdekat!"
+            ),
+            race = NpcRace.HUMAN
+        ),
+
+        // --- SHARIA ---
         NpcSpec(
             id = "guild_master",
             nameEn = "Commander Vance", nameId = "Komandan Vance",
             roleEn = "Guild Master", roleId = "Master Guild",
-            zoneId = ZoneId.SHARIA, tileX = 11, tileY = 7,
+            zoneId = ZoneId.SHARIA, tileX = 7, tileY = 4,
             dialogueEn = listOf(
-                "Sharia Guild salutes your courage. Goblins have been raiding caravans, and Ratakia Dungeon stirs.",
-                "Clear the Goblin Raiders, then challenge the Golden Knight Gal Farion deep in Ratakia!"
+                "Sharia Guild Hall salutes your courage. Goblins have been raiding outside the gate, and Ratakia Citadel stirs.",
+                "Clear the Goblin Raiders, then challenge the Golden Knight Gal Farion in Ratakia!"
             ),
             dialogueId = listOf(
-                "Guild Sharia menghormati keberanianmu. Goblin menjarah kafilah, dan Dungeon Ratakia mulai bergolak.",
-                "Bersihkan Perampok Goblin, lalu tantang Gal Farion di dasar Dungeon Ratakia!"
+                "Aula Guild Sharia menghormati keberanianmu. Goblin menjarah di luar gerbang, dan Kota Benteng Ratakia mulai bergolak.",
+                "Bersihkan Perampok Goblin, lalu tantang Gal Farion di Ratakia!"
             ),
-            questId = "q_sharia_goblins"
+            questId = "q_sharia_goblins",
+            interiorId = "sharia_guild_hall"
         ),
         NpcSpec(
             id = "alchemist",
             nameEn = "Lyra", nameId = "Lyra",
-            roleEn = "Alchemist", roleId = "Ahli Alkimia",
-            zoneId = ZoneId.SHARIA, tileX = 5, tileY = 11,
+            roleEn = "High Elf Alchemist", roleId = "Alkemis Elf",
+            zoneId = ZoneId.SHARIA, tileX = 7, tileY = 4,
             dialogueEn = listOf(
-                "Herbs, slime gel, and magic stones hold remarkable power when distilled properly.",
-                "Let's brew potions or enchant arcane staves together!"
+                "May the ancient starlight guide you, traveler. As an Elf of Sharia, I read the mana flowing inside every leaf.",
+                "Let's brew elixirs or attune arcane staves within this quiet library."
             ),
             dialogueId = listOf(
-                "Herba, gel slime, dan batu sihir menyimpan kekuatan luar biasa bila diracik dengan tepat.",
-                "Ayo racik ramuan atau tempa tongkat sihir bersama!"
+                "Semoga cahaya bintang kuno membimbingmu, pengelana. Sebagai Elf Sharia, aku mendengar aliran mana di setiap dedaunan.",
+                "Mari meracik ramuan atau menempa tongkat sihir di perpustakaan ini."
             ),
             shopItemIds = listOf("health_potion", "mana_potion", "antidote", "elixir", "apprentice_staff", "magic_staff", "mage_hat"),
-            station = CraftingStation.ALCHEMIST
+            station = CraftingStation.ALCHEMIST,
+            questId = "q_sharia_orcs",
+            interiorId = "sharia_library",
+            race = NpcRace.ELF
         ),
         NpcSpec(
             id = "merchant",
             nameEn = "Gideon", nameId = "Gideon",
             roleEn = "Master Merchant", roleId = "Saudagar",
-            zoneId = ZoneId.SHARIA, tileX = 17, tileY = 11,
+            zoneId = ZoneId.SHARIA, tileX = 14, tileY = 9,
             dialogueEn = listOf(
-                "Finest wares from Rapan to Sharia! Rings, robes, enchanted daggers, and teleport scrolls—all in stock.",
-                "Browse my caravan collection anytime."
+                "Finest wares in Sharia Market! Rings, robes, enchanted daggers, and stamina tonics—all in stock.",
+                "Need fast travel between cities? Speak with Deren the horse rider down in the plaza!"
             ),
             dialogueId = listOf(
-                "Barang terbaik dari Rapan hingga Sharia! Cincin, jubah sihir, belati petir, dan gulungan teleport tersedia.",
-                "Lihat koleksi daganganku kapan saja!"
+                "Barang terbaik di Pasar Sharia! Cincin, jubah sihir, belati petir, dan ramuan stamina tersedia.",
+                "Butuh perjalanan ke kota terdekat? Bicaralah dengan Deren si penunggang kuda di alun-alun!"
             ),
-            shopItemIds = listOf("enchanted_dagger", "enchanted_robe", "chain_mail", "ring_of_str", "ring_of_int", "ring_of_agi", "boots_of_speed", "teleport_scroll")
+            shopItemIds = listOf("enchanted_dagger", "enchanted_robe", "chain_mail", "ring_of_str", "ring_of_int", "ring_of_agi", "boots_of_speed", "stamina_potion"),
+            activePhases = setOf(TimePhase.PAGI, TimePhase.SIANG, TimePhase.SORE)
         ),
         NpcSpec(
             id = "king_noble",
             nameEn = "Lord Aldous", nameId = "Raja Aldous",
             roleEn = "Kingdom Noble", roleId = "Bangsawan Kerajaan",
-            zoneId = ZoneId.SHARIA, tileX = 11, tileY = 13,
+            zoneId = ZoneId.SHARIA, tileX = 11, tileY = 10,
             dialogueEn = listOf(
-                "Darkness gathers beyond Rapan Desert into Rikarisu and Roa Fortress.",
+                "Darkness gathers beyond Rapan Oasis into Rikarisu and Roa Fortress.",
                 "Brave adventurer, vanquish Gal Farion in Ratakia and shatter Laplace Fragment atop Roa!"
             ),
             dialogueId = listOf(
-                "Kegelapan berkumpul melewati Gurun Rapan menuju Rikarisu dan Benteng Roa.",
+                "Kegelapan berkumpul melewati Oasis Rapan menuju Rikarisu dan Benteng Roa.",
                 "Pahlawan pemberani, taklukkan Gal Farion di Ratakia dan hancurkan Pecahan Laplace di Benteng Roa!"
             ),
             questId = "q_ratakia_boss"
         ),
         NpcSpec(
-            id = "citizen_01",
-            nameEn = "Townsman Kai", nameId = "Warga Kai",
-            roleEn = "Citizen", roleId = "Warga Kota",
-            zoneId = ZoneId.ARS, tileX = 9, tileY = 13,
-            dialogueEn = listOf("Have you tried LAN Co-op from the Main Menu? Exploring dungeons with an ally is twice as thrilling!"),
-            dialogueId = listOf("Sudah coba LAN Co-op di Menu Utama? Menjelajah dungeon bersama teman jauh lebih seru!"),
-            isCitizen = true
+            id = "citizen_02",
+            nameEn = "Scholar Mira", nameId = "Pelajar Elf Mira",
+            roleEn = "Wood Elf Outskirts Trader", roleId = "Pelajar Elf",
+            zoneId = ZoneId.SHARIA, tileX = 21, tileY = 10,
+            dialogueEn = listOf("Elven eyes spot Goblin ambushes miles away beyond Sharia's gate. Keep mana potions ready!"),
+            dialogueId = listOf("Mata Elf mampu melihat penyergapan Goblin dari jauh di luar gerbang Sharia. Siapkan ramuan mana!"),
+            shopItemIds = listOf("mana_potion", "health_potion", "mage_sandals"),
+            isCitizen = true,
+            activePhases = setOf(TimePhase.PAGI, TimePhase.SIANG, TimePhase.SORE),
+            race = NpcRace.ELF
         ),
         NpcSpec(
-            id = "citizen_02",
-            nameEn = "Scholar Mira", nameId = "Pelajar Mira",
-            roleEn = "Citizen", roleId = "Warga Kota",
-            zoneId = ZoneId.SHARIA, tileX = 14, tileY = 8,
-            dialogueEn = listOf("Every skill in your 6x4 Skill Tree unlocks stronger elemental combos. Don't forget to assign them to your 4 HUD slots!"),
-            dialogueId = listOf("Setiap skill di Pohon Skill 6x4 membuka kombo elemen lebih kuat. Jangan lupa pasang ke 4 slot HUD!"),
-            isCitizen = true
+            id = "deren_sharia",
+            nameEn = "Deren", nameId = "Deren",
+            roleEn = "Capital Horse Courier", roleId = "Penunggang Kuda",
+            zoneId = ZoneId.SHARIA, tileX = 13, tileY = 12,
+            dialogueEn = listOf(
+                "My steed is saddled and ready at Sharia Capital plaza! Pick a nearby destination from the capital and we ride!"
+            ),
+            dialogueId = listOf(
+                "Kudaku sudah siap berlari di Alun-Alun Ibukota Sharia! Pilih lokasi terdekat dari ibukota dan kita berangkat berkuda!"
+            ),
+            race = NpcRace.HUMAN
+        ),
+
+        // --- RATAKIA ---
+        NpcSpec(
+            id = "ratakia_keeper",
+            nameEn = "Warden Korin", nameId = "Penjaga Iblis Korin",
+            roleEn = "Demon-Kin Sanctum Keeper", roleId = "Penjaga Kuil",
+            zoneId = ZoneId.RATAKIA, tileX = 7, tileY = 4,
+            dialogueEn = listOf("Not all Demon-kin serve the abyss. My horns swear oath to guard Ratakia Sanctum from Gal Farion!"),
+            dialogueId = listOf("Tak semua bangsa Iblis mengabdi pada kegelapan. Tanduk ini bersumpah menjaga Kuil Ratakia dari Gal Farion!"),
+            shopItemIds = listOf("antidote", "health_potion", "steel_sword", "chain_mail"),
+            interiorId = "ratakia_sanctum",
+            race = NpcRace.DEMON
+        ),
+        NpcSpec(
+            id = "merchant_ratakia_out",
+            nameEn = "Relic Broker Fenn", nameId = "Pedagang Elf Fenn",
+            roleEn = "Moon Elf Ruins Broker", roleId = "Pedagang Relik Elf",
+            zoneId = ZoneId.RATAKIA, tileX = 20, tileY = 13,
+            dialogueEn = listOf("These ancient stones remember my Elf ancestors. Take antidotes before braving the ruins!"),
+            dialogueId = listOf("Batu kuno ini mengingat leluhur Elf-ku. Belilah penawar racun sebelum menantang reruntuhan!"),
+            shopItemIds = listOf("antidote", "elixir", "magic_scroll"),
+            activePhases = setOf(TimePhase.PAGI, TimePhase.SIANG, TimePhase.SORE),
+            race = NpcRace.ELF
+        ),
+
+        // --- RAPAN ---
+        NpcSpec(
+            id = "rapan_trader",
+            nameEn = "Sariq of Rapan", nameId = "Sariq dari Rapan",
+            roleEn = "Lion-Kin Bazaar Master", roleId = "Saudagar Beastman",
+            zoneId = ZoneId.RAPAN, tileX = 7, tileY = 4,
+            dialogueEn = listOf("*Rrr-welcome!* Only the sharpest claws survive Rapan Bazaar! Hunt Red Leaf Tigers outside the gate!"),
+            dialogueId = listOf("*Grrr-selamat datang!* Hanya cakar terkuat yang bertahan di Bazar Rapan! Buru Macan Daun Merah di luar gerbang!"),
+            shopItemIds = listOf("hunters_bow", "traveler_cloak", "ranger_boots", "elixir"),
+            questId = "q_rapan_beasts",
+            interiorId = "rapan_bazaar",
+            race = NpcRace.BEASTMAN
+        ),
+        NpcSpec(
+            id = "merchant_rapan_out",
+            nameEn = "Nomad Kael", nameId = "Pengelana Kael",
+            roleEn = "Lynx-Kin Oasis Peddler", roleId = "Pedagang Beastman",
+            zoneId = ZoneId.RAPAN, tileX = 21, tileY = 10,
+            dialogueEn = listOf("My lynx ears twitch at every sandstorm—restock your HP and stamina before crossing the dunes!"),
+            dialogueId = listOf("Telinga lynx-ku mendengar setiap badai pasir—isi ulang HP dan staminamu sebelum melintasi gurun!"),
+            shopItemIds = listOf("stamina_potion", "health_potion", "grilled_meat"),
+            activePhases = setOf(TimePhase.PAGI, TimePhase.SIANG, TimePhase.SORE),
+            race = NpcRace.BEASTMAN
+        ),
+
+        // --- RIKARISU ---
+        NpcSpec(
+            id = "rikarisu_broker",
+            nameEn = "Vex the Hunter", nameId = "Pemburu Iblis Vex",
+            roleEn = "Demon-Kin Hunter", roleId = "Pemburu Iblis",
+            zoneId = ZoneId.RIKARISU, tileX = 7, tileY = 4,
+            dialogueEn = listOf("Horn and claw, flame against flame—Rikarisu Obsidian Keep holds back the Red Dragons outside."),
+            dialogueId = listOf("Tanduk dan cakar, api lawan api—Menara Obsidian Rikarisu menahan Naga Merah di luar gerbang."),
+            shopItemIds = listOf("flame_sword", "mask", "elixir", "iron_greaves"),
+            questId = "q_rikarisu_dragons",
+            interiorId = "rikarisu_tower",
+            race = NpcRace.DEMON
+        ),
+        NpcSpec(
+            id = "merchant_rikarisu_out",
+            nameEn = "Ashen Peddler", nameId = "Pedagang Iblis Abu",
+            roleEn = "Demon Border Merchant", roleId = "Pedagang Iblis",
+            zoneId = ZoneId.RIKARISU, tileX = 20, tileY = 13,
+            dialogueEn = listOf("Even in demon borderlands, iron and gold speak louder than brimstone. Gear up well!"),
+            dialogueId = listOf("Bahkan di tanah Iblis, baja dan emas lebih berkuasa daripada bara neraka. Siapkan bekalmu!"),
+            shopItemIds = listOf("elixir", "mana_potion", "antidote"),
+            race = NpcRace.DEMON
+        ),
+
+        // --- ROA ---
+        NpcSpec(
+            id = "roa_quartermaster",
+            nameEn = "Marshal Dain", nameId = "Marsekal Dain",
+            roleEn = "Royal Quartermaster", roleId = "Komandan Logistik",
+            zoneId = ZoneId.ROA, tileX = 7, tileY = 4,
+            dialogueEn = listOf("Beyond Roa Iron Gate awaits Laplace Fragment. Take our finest royal armor and victory!"),
+            dialogueId = listOf("Di balik Gerbang Besi Roa menanti Pecahan Laplace. Gunakan zirah terbaik kerajaan dan menangkan!"),
+            shopItemIds = listOf("plate_armor", "fire_staff", "crown", "elixir"),
+            questId = "q_roa_finale",
+            interiorId = "roa_citadel"
+        ),
+        NpcSpec(
+            id = "merchant_roa_out",
+            nameEn = "Siege Supplier", nameId = "Pemasok Pengepungan",
+            roleEn = "Frontline Merchant", roleId = "Pedagang Garis Depan",
+            zoneId = ZoneId.ROA, tileX = 20, tileY = 13,
+            dialogueEn = listOf("Final push ahead! Grab Elixirs before challenging Laplace Fragment."),
+            dialogueId = listOf("Pertempuran terakhir di depan mata! Ambil Eliksir sebelum menantang Pecahan Laplace."),
+            shopItemIds = listOf("elixir", "health_potion", "mana_potion")
+        ),
+
+        // --- BEACH ---
+        NpcSpec(
+            id = "beach_angler",
+            nameEn = "Old Fisher Marlon", nameId = "Nelayan Marlon",
+            roleEn = "Pier Angler", roleId = "Pemancing Dermaga",
+            zoneId = ZoneId.BEACH, tileX = 18, tileY = 12,
+            dialogueEn = listOf("Watch the calm ocean waves roll onto Azure Coast! Gentle Aqua Slimes bounce near the wooden pier."),
+            dialogueId = listOf("Nikmati ombak biru di Pantai Biru! Slime Air Biru bermain di sekitar dermaga kayu ini."),
+            shopItemIds = listOf("fish_soup", "health_potion", "stamina_potion", "bread"),
+            questId = "q_beach_slimes",
+            activePhases = setOf(TimePhase.PAGI, TimePhase.SIANG, TimePhase.SORE)
+        ),
+
+        // --- EASTER EGG: WHISPERING FOREST CAVE / RUINS ---
+        NpcSpec(
+            id = "pendekar_tengkorak",
+            nameEn = "Skull Swordsman", nameId = "Pendekar Tengkorak",
+            roleEn = "Guardian of the Abyssal Ruins", roleId = "Penjaga Goa Reruntuhan",
+            zoneId = ZoneId.FOREST, tileX = 28, tileY = 5,
+            dialogueEn = listOf(
+                "Hmph... A living traveler found the hidden Cave Ruins in Whispering Forest.",
+                "Beyond this stone seal lies the Endless Dungeon—every floor breeds fiercer foes and richer relics. Enter at your peril!"
+            ),
+            dialogueId = listOf(
+                "Hmph... Seorang pengelana menemukan Goa Reruntuhan tersembunyi di Hutan Rimba.",
+                "Di balik segel batu ini terbentang Dungeon Tanpa Batas—tiap lantai melahirkan monster lebih ganas dan harta lebih langka!"
+            ),
+            race = NpcRace.DEMON
+        )
+    )
+
+    fun getDerenDestinations(fromZone: ZoneId): List<DerenDestination> = when (fromZone) {
+        ZoneId.SHARIA -> listOf(
+            DerenDestination(ZoneId.ARS, 14, 11, 5.5f, "Quiet starting village", "Desa awal yang tenang"),
+            DerenDestination(ZoneId.FOREST, 11, 12, 6.0f, "Wild forest outskirts", "Pinggiran hutan liar"),
+            DerenDestination(ZoneId.RATAKIA, 9, 12, 7.5f, "Ancient stone citadel", "Kota benteng batu kuno"),
+            DerenDestination(ZoneId.RAPAN, 7, 11, 8.5f, "Desert bazaar oasis", "Bazar oasis gurun")
+        )
+        ZoneId.ARS -> listOf(
+            DerenDestination(ZoneId.SHARIA, 12, 12, 5.5f, "Royal capital of Sharia", "Ibukota Kerajaan Sharia"),
+            DerenDestination(ZoneId.FOREST, 11, 12, 6.0f, "Whispering Forest trail", "Jalur Hutan Rimba"),
+            DerenDestination(ZoneId.BEACH, 11, 11, 6.0f, "Azure Coast wooden pier", "Dermaga Pantai Biru")
+        )
+        else -> listOf(
+            DerenDestination(ZoneId.SHARIA, 12, 12, 6.5f, "Royal capital of Sharia", "Ibukota Kerajaan Sharia")
+        )
+    }
+
+    val premadePresets: List<PremadeHeroPreset> = listOf(
+        PremadeHeroPreset(
+            id = "preset_kestrel",
+            nameEn = "Kestrel (Wanderer)",
+            nameId = "Kestrel (Pengelana)",
+            defaultHeroName = "Kestrel",
+            path = HeroPath.SWORD,
+            skin = SkinTone.SKIN_1,
+            hair = HairColor.AZURE,
+            appearance = CharacterAppearance(
+                gender = CharacterGender.MALE,
+                hairStyle = HairStyle.SHORT,
+                outfitStyle = OutfitStyle.AZURE_COAT,
+                accessory = HeroAccessory.SHOULDER_GUARD
+            ),
+            descEn = "Azure-haired blade wanderer with golden shoulder guard.",
+            descId = "Pendekar berambut biru dengan pelindung bahu emas."
+        ),
+        PremadeHeroPreset(
+            id = "preset_aria",
+            nameEn = "Aria (Arcanist)",
+            nameId = "Aria (Penyihir)",
+            defaultHeroName = "Aria",
+            path = HeroPath.MAGIC,
+            skin = SkinTone.SKIN_4,
+            hair = HairColor.WHITE,
+            appearance = CharacterAppearance(
+                gender = CharacterGender.FEMALE,
+                hairStyle = HairStyle.LONG,
+                outfitStyle = OutfitStyle.ROYAL_GOLD,
+                accessory = HeroAccessory.HEADBAND
+            ),
+            descEn = "Silver-haired mage of Sharia Academy wearing golden circlet.",
+            descId = "Penyihir berambut perak Akademi Sharia berikat kepala emas."
+        ),
+        PremadeHeroPreset(
+            id = "preset_varyn",
+            nameEn = "Varyn (Nightblade)",
+            nameId = "Varyn (Bayangan)",
+            defaultHeroName = "Varyn",
+            path = HeroPath.ASSASSIN,
+            skin = SkinTone.SKIN_5,
+            hair = HairColor.BLACK,
+            appearance = CharacterAppearance(
+                gender = CharacterGender.MALE,
+                hairStyle = HairStyle.SPIKY,
+                outfitStyle = OutfitStyle.SHADOW_GARB,
+                accessory = HeroAccessory.SCARF
+            ),
+            descEn = "Swift shadow assassin wrapped in a traveler's crimson scarf.",
+            descId = "Assassin bayangan gesit bersyal merah petualang."
+        ),
+        PremadeHeroPreset(
+            id = "preset_sera",
+            nameEn = "Sera (Windbow)",
+            nameId = "Sera (Pemanah)",
+            defaultHeroName = "Sera",
+            path = HeroPath.ARCHER,
+            skin = SkinTone.SKIN_2,
+            hair = HairColor.RED,
+            appearance = CharacterAppearance(
+                gender = CharacterGender.FEMALE,
+                hairStyle = HairStyle.PONYTAIL,
+                outfitStyle = OutfitStyle.FOREST_RANGER,
+                accessory = HeroAccessory.CAPE
+            ),
+            descEn = "Crimson-haired forest ranger clad in a emerald mantle & cape.",
+            descId = "Pemanah rimba berambut merah berjubah hijau petualang."
         )
     )
 
     // =====================================================
-    // 7. ZONE MAPS (6 INTERCONNECTED BIOMES, 26 x 18 TILES)
+    // 7. ZONE MAPS (6 UNIQUE 34x24 CITIES + 2 NEW BIOMES)
     // =====================================================
     val zones: Map<ZoneId, ZoneMap> by lazy {
         mapOf(
@@ -546,16 +865,25 @@ object GameCatalog {
             ZoneId.RATAKIA to buildRatakiaMap(),
             ZoneId.RAPAN to buildRapanMap(),
             ZoneId.RIKARISU to buildRikarisuMap(),
-            ZoneId.ROA to buildRoaMap()
+            ZoneId.ROA to buildRoaMap(),
+            ZoneId.FOREST to buildForestMap(),
+            ZoneId.BEACH to buildBeachMap(),
+            ZoneId.ENDLESS_DUNGEON to buildEndlessDungeonMap()
         )
     }
 
+    val interiors: Map<String, InteriorMap> by lazy {
+        buildAllInteriors()
+    }
+
     fun isSolidTile(t: TileType): Boolean = when (t) {
-        TileType.TREE, TileType.ROCK, TileType.WATER, TileType.HOUSE_WALL, TileType.HOUSE_ROOF,
-        TileType.FENCE, TileType.CITY_BRICK, TileType.MAGIC_PILLAR, TileType.BOOKSHELF,
-        TileType.SHOP_COUNTER, TileType.DUNGEON_WALL, TileType.CACTUS, TileType.OASIS,
-        TileType.DESERT_TENT, TileType.OBSIDIAN_WALL, TileType.DEMON_ALTAR, TileType.FORTRESS_WALL,
-        TileType.CANNON -> true
+        TileType.TREE, TileType.ROCK, TileType.WATER, TileType.SHORELINE_WATER,
+        TileType.HOUSE_WALL, TileType.HOUSE_ROOF, TileType.FENCE, TileType.CITY_BRICK,
+        TileType.MAGIC_PILLAR, TileType.BOOKSHELF, TileType.SHOP_COUNTER,
+        TileType.DUNGEON_WALL, TileType.CACTUS, TileType.OASIS, TileType.DESERT_TENT,
+        TileType.OBSIDIAN_WALL, TileType.DEMON_ALTAR, TileType.FORTRESS_WALL,
+        TileType.CANNON, TileType.MARKET_STALL, TileType.INTERIOR_WALL,
+        TileType.TABLE_CHAIR, TileType.BED, TileType.ANVIL_FORGE -> true
         else -> false
     }
 
@@ -575,256 +903,684 @@ object GameCatalog {
         }
     }
 
+    private fun buildHouse(
+        grid: Array<Array<TileType>>,
+        startX: Int,
+        startY: Int,
+        width: Int,
+        doorOffsetX: Int
+    ) {
+        for (x in startX until startX + width) {
+            grid[startY][x] = TileType.HOUSE_ROOF
+            grid[startY + 1][x] = TileType.HOUSE_WALL
+        }
+        grid[startY + 1][startX + doorOffsetX] = TileType.HOUSE_DOOR
+    }
+
+    // -----------------------------------------------------
+    // CITY 1: ARS VILLAGE (Timber Haven + East Grand Gate + River + Wilds)
+    // -----------------------------------------------------
     private fun buildArsMap(): ZoneMap {
-        val w = 26; val h = 18
+        val w = 34; val h = 24
         val g = buildGrid(w, h, TileType.GRASS)
         border(g, TileType.TREE)
 
-        // Scatter flowers
-        listOf(3 to 4, 8 to 3, 14 to 5, 19 to 13, 5 to 14, 16 to 4).forEach { (x, y) ->
-            g[y][x] = TileType.GRASS_FLOWER
+        // Flowers across village & meadow
+        listOf(3 to 4, 8 to 3, 14 to 4, 15 to 17, 4 to 18, 23 to 6, 26 to 18, 29 to 15)
+            .forEach { (x, y) -> g[y][x] = TileType.GRASS_FLOWER }
+
+        // Main dirt roads inside city and outside gate
+        for (x in 2..31) {
+            g[11][x] = TileType.DIRT_PATH
+            g[10][x] = TileType.DIRT_PATH
+        }
+        for (y in 2..21) {
+            g[y][11] = TileType.DIRT_PATH
         }
 
-        // Dirt path crossroad
-        for (x in 2..23) g[10][x] = TileType.DIRT_PATH
-        for (y in 2..15) g[y][11] = TileType.DIRT_PATH
+        // City wooden palisade wall dividing City District (x<=17) from Outside Gate Wilds (x>=19)
+        for (y in 1 until h - 1) g[y][18] = TileType.FENCE
+        // 1 Grand Gate in the wall
+        g[10][18] = TileType.GRAND_GATE
+        g[11][18] = TileType.GRAND_GATE
 
-        // River on east side with wooden bridge at y=10
-        for (y in 1 until h - 1) {
-            g[y][19] = TileType.WATER
-        }
-        g[10][19] = TileType.BRIDGE
-        g[9][19] = TileType.BRIDGE
+        // Enterable Buildings inside Ars:
+        // 1) Bram's Smithy (top-left)
+        buildHouse(g, 4, 5, 4, 2)
+        g[7][4] = TileType.FENCE; g[7][7] = TileType.SIGNPOST
+        // 2) Ars Main Village Hall (top-center)
+        buildHouse(g, 9, 5, 5, 2)
+        // 3) Torin's Tavern (bottom-center-right)
+        buildHouse(g, 13, 14, 4, 1)
+        g[16][12] = TileType.TABLE_CHAIR; g[17][12] = TileType.TABLE_CHAIR
 
-        // Blacksmith house (top-left)
-        for (x in 4..7) {
-            g[5][x] = TileType.HOUSE_ROOF
-            g[6][x] = TileType.HOUSE_WALL
-        }
-        g[6][6] = TileType.HOUSE_DOOR
-        g[7][4] = TileType.FENCE; g[7][5] = TileType.FENCE; g[7][7] = TileType.SIGNPOST
+        // Market stalls (Pasar Ars)
+        g[14][5] = TileType.MARKET_STALL; g[14][6] = TileType.MARKET_STALL; g[14][7] = TileType.MARKET_STALL
+        g[15][5] = TileType.TABLE_CHAIR; g[15][7] = TileType.TABLE_CHAIR
 
-        // Cook inn house (bottom-right before river)
-        for (x in 13..16) {
-            g[13][x] = TileType.HOUSE_ROOF
-            g[14][x] = TileType.HOUSE_WALL
-        }
-        g[14][15] = TileType.HOUSE_DOOR
+        // River & wooden bridge outside the gate at x=25
+        for (y in 1 until h - 1) g[y][25] = TileType.WATER
+        g[10][25] = TileType.BRIDGE; g[11][25] = TileType.BRIDGE
 
-        // Portals
-        g[10][24] = TileType.PORTAL // East to Sharia City
-        g[2][11] = TileType.PORTAL  // North shortcut to Ratakia Dungeon
+        // Small forest grove outside the gate
+        listOf(21 to 4, 22 to 4, 21 to 5, 28 to 5, 29 to 5, 29 to 6, 27 to 18, 28 to 19)
+            .forEach { (x, y) -> g[y][x] = TileType.TREE }
+        listOf(23 to 17, 29 to 8).forEach { (x, y) -> g[y][x] = TileType.ROCK }
 
-        // Chest in meadow corner
-        g[15][22] = TileType.CHEST_CLOSED
+        // Grand Gate Portals to Sharia, Forest, Beach
+        g[10][32] = TileType.PORTAL; g[10][31] = TileType.GRAND_GATE
+        g[1][11] = TileType.PORTAL; g[2][11] = TileType.GRAND_GATE
+        g[22][11] = TileType.PORTAL; g[21][11] = TileType.GRAND_GATE
+
+        g[19][29] = TileType.CHEST_CLOSED
 
         return ZoneMap(
             zoneId = ZoneId.ARS,
             width = w, height = h, tiles = g,
             portals = listOf(
-                ZonePortal(24, 10, ZoneId.SHARIA, 2, 10, "To Sharia City", "Ke Kota Sharia"),
-                ZonePortal(11, 2, ZoneId.RATAKIA, 13, 15, "To Ratakia Dungeon", "Ke Dungeon Ratakia")
+                ZonePortal(32, 10, ZoneId.SHARIA, 3, 11, "Gate to Sharia City", "Gerbang ke Kota Sharia"),
+                ZonePortal(11, 1, ZoneId.FOREST, 11, 20, "Gate to Whispering Forest", "Gerbang ke Hutan Rimba"),
+                ZonePortal(11, 22, ZoneId.BEACH, 11, 3, "Gate to Azure Coast", "Gerbang ke Pantai Biru")
             ),
-            chests = listOf(
-                ZoneChest("ars_chest_1", 22, 15, "health_potion", 75)
-            ),
+            chests = listOf(ZoneChest("ars_chest_1", 29, 19, "health_potion", 75)),
             monsterSpawns = listOf(
-                Triple("slime", 21, 5),
-                Triple("slime", 23, 7),
-                Triple("slime", 22, 13),
-                Triple("slime", 24, 15),
-                Triple("wild_boar", 16, 4)
+                Triple("slime", 21, 7),
+                Triple("slime", 23, 15),
+                Triple("slime", 28, 8),
+                Triple("slime", 30, 14),
+                Triple("wild_boar", 28, 17)
+            ),
+            doors = listOf(
+                BuildingDoor("ars_smithy", 6, 6, "Bram's Smithy", "Bengkel Pandai Besi"),
+                BuildingDoor("ars_main_hall", 11, 6, "Ars Village Hall", "Balai Desa Ars"),
+                BuildingDoor("ars_tavern", 14, 15, "Torin's Tavern", "Kedai Koki Torin")
             )
         )
     }
 
+    // -----------------------------------------------------
+    // CITY 2: SHARIA CITY (Arcane Marble & Market + Grand Gate)
+    // -----------------------------------------------------
     private fun buildShariaMap(): ZoneMap {
-        val w = 26; val h = 18
+        val w = 34; val h = 24
         val g = buildGrid(w, h, TileType.CITY_PLAZA)
         border(g, TileType.CITY_BRICK)
 
-        // Stone paths
-        for (x in 2..23) g[10][x] = TileType.STONE_PATH
-        for (y in 2..15) g[y][11] = TileType.STONE_PATH
-
-        // Magic Library wing (left)
-        for (x in 3..7) {
-            g[4][x] = TileType.BOOKSHELF
-            g[6][x] = TileType.MAGIC_PILLAR
+        // Outside the east Grand Gate (x>=20): grassy wilds
+        for (y in 1 until h - 1) {
+            for (x in 19 until w - 1) g[y][x] = TileType.GRASS
         }
-        g[9][4] = TileType.SHOP_COUNTER; g[9][5] = TileType.SHOP_COUNTER
+        // Stone paths inside & dirt road outside
+        for (x in 2..18) { g[11][x] = TileType.STONE_PATH; g[15][x] = TileType.STONE_PATH }
+        for (x in 19..31) g[11][x] = TileType.DIRT_PATH
+        for (y in 2..21) g[y][11] = TileType.STONE_PATH
 
-        // Guild Hall center
+        // City brick wall with 1 Grand Gate at x=18
+        for (y in 1 until h - 1) g[y][18] = TileType.CITY_BRICK
+        g[11][18] = TileType.GRAND_GATE; g[12][18] = TileType.GRAND_GATE
+
+        // Enterable Buildings inside Sharia:
+        buildHouse(g, 3, 5, 5, 2) // Lyra's Library
+        buildHouse(g, 9, 5, 5, 2) // Sharia Guild Hall
         g[4][10] = TileType.GUILD_EMBLEM; g[4][12] = TileType.GUILD_EMBLEM
-        g[5][9] = TileType.MAGIC_PILLAR; g[5][13] = TileType.MAGIC_PILLAR
+        g[7][9] = TileType.MAGIC_PILLAR; g[7][13] = TileType.MAGIC_PILLAR
 
-        // Merchant market wing (right)
-        g[9][16] = TileType.SHOP_COUNTER; g[9][17] = TileType.SHOP_COUNTER; g[9][18] = TileType.SHOP_COUNTER
+        // Market district (Pasar Sharia)
+        g[9][14] = TileType.MARKET_STALL; g[9][15] = TileType.MARKET_STALL; g[9][16] = TileType.MARKET_STALL
+        g[13][5] = TileType.TABLE_CHAIR; g[13][7] = TileType.TABLE_CHAIR
 
-        // Portals
-        g[10][1] = TileType.PORTAL   // Back West to Ars
-        g[10][24] = TileType.PORTAL  // East to Rapan Desert
-        g[2][11] = TileType.PORTAL   // North to Ratakia Dungeon
+        // Small forest grove & rocks outside gate
+        listOf(22 to 4, 23 to 4, 24 to 5, 29 to 17, 30 to 17, 30 to 18).forEach { (x, y) -> g[y][x] = TileType.TREE }
+        listOf(25 to 18, 28 to 6).forEach { (x, y) -> g[y][x] = TileType.ROCK }
 
-        g[15][22] = TileType.CHEST_CLOSED
+        // Grand Gate Portals
+        g[11][1] = TileType.PORTAL; g[11][2] = TileType.GRAND_GATE
+        g[15][1] = TileType.PORTAL; g[15][2] = TileType.GRAND_GATE
+        g[1][11] = TileType.PORTAL; g[2][11] = TileType.GRAND_GATE
+        g[11][32] = TileType.PORTAL; g[11][31] = TileType.GRAND_GATE
+
+        g[19][27] = TileType.CHEST_CLOSED
 
         return ZoneMap(
             zoneId = ZoneId.SHARIA,
             width = w, height = h, tiles = g,
             portals = listOf(
-                ZonePortal(1, 10, ZoneId.ARS, 23, 10, "To Ars Village", "Ke Desa Ars"),
-                ZonePortal(11, 2, ZoneId.RATAKIA, 13, 15, "To Ratakia Dungeon", "Ke Dungeon Ratakia"),
-                ZonePortal(24, 10, ZoneId.RAPAN, 2, 10, "To Rapan Desert", "Ke Gurun Rapan")
+                ZonePortal(1, 11, ZoneId.ARS, 30, 10, "Gate to Ars Village", "Gerbang ke Desa Ars"),
+                ZonePortal(1, 15, ZoneId.FOREST, 30, 11, "Gate to Whispering Forest", "Gerbang ke Hutan Rimba"),
+                ZonePortal(11, 1, ZoneId.RATAKIA, 11, 20, "Gate to Ratakia Citadel", "Gerbang ke Ratakia"),
+                ZonePortal(32, 11, ZoneId.RAPAN, 3, 11, "Gate to Rapan Oasis", "Gerbang ke Kota Rapan")
             ),
-            chests = listOf(
-                ZoneChest("sharia_chest_1", 22, 15, "mana_potion", 120)
-            ),
+            chests = listOf(ZoneChest("sharia_chest_1", 27, 19, "mana_potion", 120)),
             monsterSpawns = listOf(
-                Triple("goblin", 21, 5),
-                Triple("goblin", 22, 13),
-                Triple("goblin", 4, 15)
+                Triple("goblin", 22, 7),
+                Triple("goblin", 24, 15),
+                Triple("goblin", 29, 8),
+                Triple("forest_wolf", 27, 15)
+            ),
+            doors = listOf(
+                BuildingDoor("sharia_library", 5, 6, "Arcane Library", "Perpustakaan Sihir"),
+                BuildingDoor("sharia_guild_hall", 11, 6, "Sharia Guild Hall", "Aula Utama Guild Sharia")
             )
         )
     }
 
+    // -----------------------------------------------------
+    // CITY 3: RATAKIA CITADEL (Sunken Keep Town + Ruins Beyond Gate)
+    // -----------------------------------------------------
     private fun buildRatakiaMap(): ZoneMap {
-        val w = 26; val h = 18
+        val w = 34; val h = 24
         val g = buildGrid(w, h, TileType.DUNGEON_FLOOR)
         border(g, TileType.DUNGEON_WALL)
 
-        // Pillars & Torches
-        listOf(5 to 5, 5 to 12, 20 to 5, 20 to 12, 10 to 8, 16 to 8).forEach { (x, y) ->
-            g[y][x] = TileType.MAGIC_PILLAR
-        }
-        listOf(3 to 3, 22 to 3, 3 to 14, 22 to 14, 11 to 4, 15 to 4).forEach { (x, y) ->
-            g[y][x] = TileType.TORCH
-        }
-        // Spike traps
-        listOf(9 to 11, 16 to 11, 13 to 9).forEach { (x, y) ->
-            g[y][x] = TileType.SPIKE_TRAP
-        }
+        // Stone town plaza inside west wall (x<=16)
+        for (y in 2 until h - 2) for (x in 2..16) g[y][x] = TileType.STONE_PATH
+        for (x in 2..31) g[11][x] = TileType.DUNGEON_FLOOR
+        for (y in 2..21) g[y][11] = TileType.STONE_PATH
 
-        g[16][13] = TileType.STAIRS
-        g[16][12] = TileType.PORTAL // Back to Sharia
-        g[2][13] = TileType.PORTAL  // Forward to Rapan Desert
-        g[3][22] = TileType.CHEST_CLOSED
-        g[14][4] = TileType.CHEST_CLOSED
+        // Citadel wall + 1 Grand Gate at x=17
+        for (y in 1 until h - 1) g[y][17] = TileType.DUNGEON_WALL
+        g[11][17] = TileType.GRAND_GATE; g[12][17] = TileType.GRAND_GATE
+
+        // Enterable Buildings inside Ratakia Keep:
+        buildHouse(g, 6, 5, 5, 2)  // Ratakia Sanctum (main building)
+        buildHouse(g, 11, 14, 4, 2) // Supply House
+        g[14][5] = TileType.MARKET_STALL; g[14][6] = TileType.MARKET_STALL
+
+        // Torches, pillars, spikes outside the gate
+        listOf(21 to 5, 28 to 5, 21 to 17, 28 to 17, 24 to 9).forEach { (x, y) -> g[y][x] = TileType.MAGIC_PILLAR }
+        listOf(19 to 8, 19 to 14, 26 to 4, 26 to 19).forEach { (x, y) -> g[y][x] = TileType.TORCH }
+        listOf(23 to 13, 27 to 12).forEach { (x, y) -> g[y][x] = TileType.SPIKE_TRAP }
+        listOf(22 to 18, 23 to 19).forEach { (x, y) -> g[y][x] = TileType.ROCK }
+
+        g[22][11] = TileType.PORTAL; g[21][11] = TileType.GRAND_GATE
+        g[15][32] = TileType.PORTAL; g[15][31] = TileType.GRAND_GATE
+
+        g[4][29] = TileType.CHEST_CLOSED
+        g[19][29] = TileType.CHEST_CLOSED
 
         return ZoneMap(
             zoneId = ZoneId.RATAKIA,
             width = w, height = h, tiles = g,
             portals = listOf(
-                ZonePortal(12, 16, ZoneId.SHARIA, 11, 3, "To Sharia City", "Ke Kota Sharia"),
-                ZonePortal(13, 2, ZoneId.RAPAN, 2, 10, "To Rapan Desert", "Ke Gurun Rapan")
+                ZonePortal(11, 22, ZoneId.SHARIA, 11, 3, "Gate to Sharia City", "Gerbang ke Kota Sharia"),
+                ZonePortal(32, 15, ZoneId.RAPAN, 3, 15, "Gate to Rapan Oasis", "Gerbang ke Kota Rapan")
             ),
             chests = listOf(
-                ZoneChest("ratakia_chest_1", 22, 3, "ancient_key", 250),
-                ZoneChest("ratakia_chest_2", 4, 14, "elixir", 180)
+                ZoneChest("ratakia_chest_1", 29, 4, "ancient_key", 250),
+                ZoneChest("ratakia_chest_2", 29, 19, "elixir", 180)
             ),
             monsterSpawns = listOf(
-                Triple("giant_bat", 7, 11),
-                Triple("goblin", 18, 12),
-                Triple("poison_spider", 7, 6),
-                Triple("dark_mage", 19, 7),
-                Triple("gal_farion", 13, 5)
+                Triple("giant_bat", 21, 7),
+                Triple("goblin", 22, 16),
+                Triple("poison_spider", 25, 8),
+                Triple("dark_mage", 28, 15),
+                Triple("gal_farion", 29, 11)
+            ),
+            doors = listOf(
+                BuildingDoor("ratakia_sanctum", 8, 6, "Ratakia Main Sanctum", "Kuil Utama Ratakia"),
+                BuildingDoor("ratakia_outpost", 13, 15, "Ratakia Supply House", "Pos Bekal Ratakia")
             )
         )
     }
 
+    // -----------------------------------------------------
+    // CITY 4: RAPAN OASIS CITY (Sandstone Bazaar + Oasis + Dunes)
+    // -----------------------------------------------------
     private fun buildRapanMap(): ZoneMap {
-        val w = 26; val h = 18
+        val w = 34; val h = 24
         val g = buildGrid(w, h, TileType.SAND)
         border(g, TileType.DUNE)
 
-        // Oasis pool
-        for (y in 4..6) for (x in 18..21) g[y][x] = TileType.OASIS
-        // Cacti & Bones
-        listOf(5 to 4, 8 to 14, 15 to 3, 22 to 13, 12 to 15).forEach { (x, y) -> g[y][x] = TileType.CACTUS }
-        listOf(9 to 7, 14 to 12, 19 to 10).forEach { (x, y) -> g[y][x] = TileType.BONES }
-        g[12][5] = TileType.DESERT_TENT; g[12][6] = TileType.DESERT_TENT
+        // Sandstone bazaar plaza inside gate (x<=17)
+        for (y in 3..20) for (x in 3..16) g[y][x] = TileType.CITY_PLAZA
+        for (x in 2..31) g[11][x] = TileType.DIRT_PATH
+        for (y in 2..21) g[y][11] = TileType.STONE_PATH
 
-        g[10][1] = TileType.PORTAL
-        g[10][24] = TileType.PORTAL
-        g[3][22] = TileType.CHEST_CLOSED
+        // City sandstone wall + 1 Grand Gate at x=18
+        for (y in 1 until h - 1) g[y][18] = TileType.DUNE
+        g[11][18] = TileType.GRAND_GATE; g[12][18] = TileType.GRAND_GATE
+
+        // Enterable Buildings inside Rapan:
+        buildHouse(g, 7, 5, 5, 2)  // Rapan Grand Bazaar Hall
+        buildHouse(g, 4, 13, 4, 1) // Oasis Healer House
+        g[14][13] = TileType.MARKET_STALL; g[14][14] = TileType.MARKET_STALL
+        // Oasis pool + wooden pier inside/near Rapan
+        for (y in 16..18) for (x in 11..15) g[y][x] = TileType.OASIS
+        g[16][12] = TileType.WOODEN_DOCK; g[16][13] = TileType.WOODEN_DOCK
+
+        // Outside the gate: desert grove (cacti/palm trees), bones, dunes
+        listOf(22 to 5, 25 to 17, 29 to 6, 30 to 16).forEach { (x, y) -> g[y][x] = TileType.CACTUS }
+        listOf(21 to 4, 22 to 4, 28 to 18).forEach { (x, y) -> g[y][x] = TileType.TREE }
+        listOf(24 to 8, 27 to 14).forEach { (x, y) -> g[y][x] = TileType.BONES }
+
+        g[11][1] = TileType.PORTAL; g[11][2] = TileType.GRAND_GATE
+        g[15][1] = TileType.PORTAL; g[15][2] = TileType.GRAND_GATE
+        g[1][11] = TileType.PORTAL; g[2][11] = TileType.GRAND_GATE
+        g[11][32] = TileType.PORTAL; g[11][31] = TileType.GRAND_GATE
+        g[4][29] = TileType.CHEST_CLOSED
 
         return ZoneMap(
             zoneId = ZoneId.RAPAN,
             width = w, height = h, tiles = g,
             portals = listOf(
-                ZonePortal(1, 10, ZoneId.SHARIA, 23, 10, "To Sharia City", "Ke Kota Sharia"),
-                ZonePortal(24, 10, ZoneId.RIKARISU, 2, 10, "To Rikarisu Realm", "Ke Wilayah Rikarisu")
+                ZonePortal(1, 11, ZoneId.SHARIA, 30, 11, "Gate to Sharia City", "Gerbang ke Kota Sharia"),
+                ZonePortal(1, 15, ZoneId.RATAKIA, 30, 15, "Gate to Ratakia Citadel", "Gerbang ke Ratakia"),
+                ZonePortal(11, 1, ZoneId.BEACH, 24, 13, "Gate to Azure Coast", "Gerbang ke Pantai Biru"),
+                ZonePortal(32, 11, ZoneId.RIKARISU, 3, 11, "Gate to Rikarisu Bastion", "Gerbang ke Rikarisu")
             ),
-            chests = listOf(
-                ZoneChest("rapan_chest_1", 22, 3, "amulet_of_speed", 300)
-            ),
+            chests = listOf(ZoneChest("rapan_chest_1", 29, 4, "amulet_of_speed", 300)),
             monsterSpawns = listOf(
-                Triple("assault_dog", 7, 9),
-                Triple("terminate_boar", 11, 5),
-                Triple("red_leaf_tiger", 15, 13),
-                Triple("red_leaf_tiger", 19, 8),
-                Triple("karentosaurus", 20, 14)
+                Triple("assault_dog", 21, 7),
+                Triple("terminate_boar", 24, 15),
+                Triple("red_leaf_tiger", 27, 8),
+                Triple("red_leaf_tiger", 29, 16),
+                Triple("karentosaurus", 30, 12)
+            ),
+            doors = listOf(
+                BuildingDoor("rapan_bazaar", 9, 6, "Rapan Grand Bazaar", "Gedung Bazar Rapan"),
+                BuildingDoor("rapan_healer", 5, 14, "Oasis Healer House", "Rumah Tabib Oasis")
             )
         )
     }
 
+    // -----------------------------------------------------
+    // CITY 5: RIKARISU BASTION (Obsidian Keep + Demon Wastes)
+    // -----------------------------------------------------
     private fun buildRikarisuMap(): ZoneMap {
-        val w = 26; val h = 18
+        val w = 34; val h = 24
         val g = buildGrid(w, h, TileType.DEMON_GROUND)
         border(g, TileType.OBSIDIAN_WALL)
 
-        listOf(6 to 5, 6 to 12, 18 to 5, 18 to 12).forEach { (x, y) -> g[y][x] = TileType.FIRE_CRACK }
-        listOf(12 to 4, 13 to 4).forEach { (x, y) -> g[y][x] = TileType.DEMON_ALTAR }
-        listOf(9 to 8, 16 to 9, 10 to 14).forEach { (x, y) -> g[y][x] = TileType.BONES }
+        // Bastion paved area inside gate (x<=16)
+        for (y in 3..20) for (x in 3..16) g[y][x] = TileType.FORTRESS_FLOOR
+        for (x in 2..31) g[11][x] = TileType.STONE_PATH
 
-        g[10][1] = TileType.PORTAL
-        g[10][24] = TileType.PORTAL
-        g[3][22] = TileType.CHEST_CLOSED
+        // Obsidian wall + 1 Grand Gate at x=17
+        for (y in 1 until h - 1) g[y][17] = TileType.OBSIDIAN_WALL
+        g[11][17] = TileType.GRAND_GATE; g[12][17] = TileType.GRAND_GATE
+
+        // Enterable Buildings inside Rikarisu:
+        buildHouse(g, 7, 5, 5, 2)  // Rikarisu Obsidian Keep
+        buildHouse(g, 4, 13, 4, 1) // Demon Hunter Barracks
+        g[14][12] = TileType.MARKET_STALL; g[14][13] = TileType.MARKET_STALL
+        g[5][4] = TileType.BANNER; g[5][14] = TileType.BANNER
+
+        // Outside the gate: volcanic demon wilds
+        listOf(21 to 6, 21 to 17, 27 to 6, 27 to 17).forEach { (x, y) -> g[y][x] = TileType.FIRE_CRACK }
+        listOf(25 to 4, 26 to 4).forEach { (x, y) -> g[y][x] = TileType.DEMON_ALTAR }
+        listOf(23 to 18, 24 to 18, 29 to 7).forEach { (x, y) -> g[y][x] = TileType.ROCK }
+
+        g[11][1] = TileType.PORTAL; g[11][2] = TileType.GRAND_GATE
+        g[11][32] = TileType.PORTAL; g[11][31] = TileType.GRAND_GATE
+        g[4][29] = TileType.CHEST_CLOSED
 
         return ZoneMap(
             zoneId = ZoneId.RIKARISU,
             width = w, height = h, tiles = g,
             portals = listOf(
-                ZonePortal(1, 10, ZoneId.RAPAN, 23, 10, "To Rapan Desert", "Ke Gurun Rapan"),
-                ZonePortal(24, 10, ZoneId.ROA, 2, 10, "To Roa Fortress", "Ke Benteng Roa")
+                ZonePortal(1, 11, ZoneId.RAPAN, 30, 11, "Gate to Rapan Oasis", "Gerbang ke Kota Rapan"),
+                ZonePortal(32, 11, ZoneId.ROA, 3, 11, "Gate to Roa Fortress", "Gerbang ke Benteng Roa")
             ),
-            chests = listOf(
-                ZoneChest("rikarisu_chest_1", 22, 3, "demon_fragment", 450)
-            ),
+            chests = listOf(ZoneChest("rikarisu_chest_1", 29, 4, "demon_fragment", 450)),
             monsterSpawns = listOf(
-                Triple("orc_warrior", 7, 7),
-                Triple("dark_mage", 11, 13),
-                Triple("iron_golem", 15, 6),
-                Triple("red_dragon", 20, 11)
+                Triple("orc_warrior", 21, 8),
+                Triple("dark_mage", 24, 15),
+                Triple("iron_golem", 27, 8),
+                Triple("red_dragon", 29, 14)
+            ),
+            doors = listOf(
+                BuildingDoor("rikarisu_tower", 9, 6, "Rikarisu Obsidian Keep", "Menara Utama Rikarisu"),
+                BuildingDoor("rikarisu_barracks", 5, 14, "Hunter Barracks", "Barak Pemburu Iblis")
             )
         )
     }
 
+    // -----------------------------------------------------
+    // CITY 6: ROA FORTRESS (Imperial Citadel + Final Battlefield)
+    // -----------------------------------------------------
     private fun buildRoaMap(): ZoneMap {
-        val w = 26; val h = 18
+        val w = 34; val h = 24
         val g = buildGrid(w, h, TileType.FORTRESS_FLOOR)
         border(g, TileType.FORTRESS_WALL)
 
-        listOf(4 to 4, 4 to 13, 21 to 4, 21 to 13).forEach { (x, y) -> g[y][x] = TileType.BANNER }
-        listOf(7 to 3, 18 to 3, 7 to 14, 18 to 14).forEach { (x, y) -> g[y][x] = TileType.CANNON }
-        g[10][4] = TileType.IRON_GATE
+        for (x in 2..31) g[11][x] = TileType.STONE_PATH
+        for (y in 2..21) g[y][11] = TileType.STONE_PATH
 
-        g[10][1] = TileType.PORTAL
-        g[3][22] = TileType.CHEST_CLOSED
+        // Fortress Iron Wall + 1 Grand Gate at x=17
+        for (y in 1 until h - 1) g[y][17] = TileType.FORTRESS_WALL
+        g[11][17] = TileType.GRAND_GATE; g[12][17] = TileType.GRAND_GATE
+
+        // Enterable Buildings inside Roa Fortress:
+        buildHouse(g, 7, 5, 5, 2)  // Roa Throne Hall
+        buildHouse(g, 4, 13, 4, 1) // Royal Armory
+        g[14][12] = TileType.MARKET_STALL; g[14][13] = TileType.MARKET_STALL
+        listOf(4 to 4, 14 to 4, 14 to 18, 20 to 4, 20 to 19).forEach { (x, y) -> g[y][x] = TileType.BANNER }
+        listOf(16 to 6, 16 to 16, 22 to 5, 22 to 18).forEach { (x, y) -> g[y][x] = TileType.CANNON }
+
+        g[11][1] = TileType.PORTAL; g[11][2] = TileType.GRAND_GATE
+        g[4][29] = TileType.CHEST_CLOSED
 
         return ZoneMap(
             zoneId = ZoneId.ROA,
             width = w, height = h, tiles = g,
             portals = listOf(
-                ZonePortal(1, 10, ZoneId.RIKARISU, 23, 10, "To Rikarisu Realm", "Ke Wilayah Rikarisu")
+                ZonePortal(1, 11, ZoneId.RIKARISU, 30, 11, "Gate to Rikarisu", "Gerbang ke Rikarisu")
             ),
-            chests = listOf(
-                ZoneChest("roa_chest_1", 22, 3, "holy_water", 600)
-            ),
+            chests = listOf(ZoneChest("roa_chest_1", 29, 4, "holy_water", 600)),
             monsterSpawns = listOf(
-                Triple("iron_golem", 8, 6),
-                Triple("ancient_wyrm", 12, 13),
-                Triple("laplace_fragment", 18, 9)
+                Triple("iron_golem", 22, 7),
+                Triple("ancient_wyrm", 24, 16),
+                Triple("laplace_fragment", 28, 11)
+            ),
+            doors = listOf(
+                BuildingDoor("roa_citadel", 9, 6, "Roa Throne Hall", "Aula Takhta Roa"),
+                BuildingDoor("roa_armory", 5, 14, "Royal Armory", "Gudang Senjata Kerajaan")
             )
         )
+    }
+
+    // -----------------------------------------------------
+    // NEW BIOME 1: WHISPERING FOREST (Wolves, Goblins, Orcs)
+    // -----------------------------------------------------
+    private fun buildForestMap(): ZoneMap {
+        val w = 34; val h = 24
+        val g = buildGrid(w, h, TileType.FOREST_FLOOR)
+        border(g, TileType.TREE)
+
+        // Winding dirt trail across forest (including East branch to hidden Cave Ruins)
+        for (x in 2..31) g[11][x] = TileType.DIRT_PATH
+        for (y in 2..21) g[y][11] = TileType.DIRT_PATH
+        for (x in 11..29) g[6][x] = TileType.DIRT_PATH
+        for (y in 6..17) g[y][24] = TileType.DIRT_PATH
+
+        // Forest stream & wooden bridge
+        for (y in 1 until h - 1) g[y][17] = TileType.WATER
+        g[11][17] = TileType.BRIDGE
+        g[6][17] = TileType.BRIDGE
+
+        // Tree groves, flowers, & boulder clusters
+        listOf(
+            4 to 4, 5 to 4, 6 to 5, 4 to 6, 8 to 8, 9 to 8,
+            4 to 16, 5 to 17, 7 to 18, 14 to 14, 15 to 14, 14 to 15,
+            20 to 3, 21 to 4, 25 to 19, 26 to 20, 30 to 18,
+            20 to 16, 21 to 17, 27 to 18, 28 to 18, 29 to 17
+        ).forEach { (x, y) -> g[y][x] = TileType.TREE }
+
+        listOf(7 to 4, 13 to 9, 22 to 13, 26 to 8, 8 to 15).forEach { (x, y) -> g[y][x] = TileType.ROCK }
+        listOf(9 to 13, 14 to 4, 21 to 9, 26 to 15).forEach { (x, y) -> g[y][x] = TileType.GRASS_FLOWER }
+
+        // Hidden Ancient Cave & Ruins landmark (North-East Forest, guarded by Pendekar Tengkorak at 28,5)
+        for (x in 27..31) g[2][x] = TileType.DUNGEON_WALL
+        for (y in 3..4) {
+            g[y][27] = TileType.DUNGEON_WALL
+            g[y][31] = TileType.DUNGEON_WALL
+            for (x in 28..30) g[y][x] = TileType.DUNGEON_FLOOR
+        }
+        for (x in 28..30) g[5][x] = TileType.DUNGEON_FLOOR
+        g[5][27] = TileType.TORCH
+        g[5][31] = TileType.TORCH
+        g[3][29] = TileType.PORTAL
+
+        // Grand Gates connecting Forest <-> Ars, Sharia, Beach
+        g[22][11] = TileType.PORTAL; g[21][11] = TileType.GRAND_GATE
+        g[11][32] = TileType.PORTAL; g[11][31] = TileType.GRAND_GATE
+        g[11][1] = TileType.PORTAL; g[11][2] = TileType.GRAND_GATE
+
+        g[4][26] = TileType.CHEST_CLOSED
+
+        return ZoneMap(
+            zoneId = ZoneId.FOREST,
+            width = w, height = h, tiles = g,
+            portals = listOf(
+                ZonePortal(11, 22, ZoneId.ARS, 11, 3, "Gate to Ars Village", "Gerbang ke Desa Ars"),
+                ZonePortal(32, 11, ZoneId.SHARIA, 3, 15, "Gate to Sharia City", "Gerbang ke Kota Sharia"),
+                ZonePortal(1, 11, ZoneId.BEACH, 30, 11, "Gate to Azure Coast", "Gerbang ke Pantai Biru"),
+                ZonePortal(29, 3, ZoneId.ENDLESS_DUNGEON, 4, 11, "Cave Ruins: Endless Dungeon", "Goa Reruntuhan: Endless Dungeon")
+            ),
+            chests = listOf(ZoneChest("forest_chest_1", 26, 4, "hunters_bow", 160)),
+            monsterSpawns = listOf(
+                Triple("forest_wolf", 7, 6),
+                Triple("forest_wolf", 14, 18),
+                Triple("goblin", 20, 8),
+                Triple("goblin", 22, 15),
+                Triple("orc_warrior", 27, 10),
+                Triple("orc_warrior", 28, 15)
+            )
+        )
+    }
+
+    // -----------------------------------------------------
+    // FASE 11: ENDLESS DUNGEON (INFINITE SCALING LABYRINTH)
+    // -----------------------------------------------------
+    private fun buildEndlessDungeonMap(): ZoneMap {
+        val w = 34; val h = 24
+        val g = buildGrid(w, h, TileType.DUNGEON_FLOOR)
+        border(g, TileType.DUNGEON_WALL)
+
+        // Four symmetric stone chamber pillars with flanking torches
+        listOf(
+            9 to 6, 9 to 7, 9 to 16, 9 to 17,
+            24 to 6, 24 to 7, 24 to 16, 24 to 17
+        ).forEach { (x, y) -> g[y][x] = TileType.DUNGEON_WALL }
+
+        listOf(
+            3 to 9, 3 to 13, 10 to 6, 10 to 17,
+            23 to 6, 23 to 17, 30 to 9, 30 to 13,
+            16 to 2, 16 to 21
+        ).forEach { (x, y) -> g[y][x] = TileType.TORCH }
+
+        listOf(6 to 4, 27 to 4, 6 to 19, 27 to 19).forEach { (x, y) -> g[y][x] = TileType.BONES }
+        listOf(14 to 9, 14 to 14, 20 to 9, 20 to 14).forEach { (x, y) -> g[y][x] = TileType.SPIKE_TRAP }
+
+        // West Exit Portal back to Whispering Forest & East Ascent Stairs to Next Floor
+        g[11][2] = TileType.PORTAL
+        g[11][31] = TileType.STAIRS
+
+        return ZoneMap(
+            zoneId = ZoneId.ENDLESS_DUNGEON,
+            width = w, height = h, tiles = g,
+            portals = listOf(
+                ZonePortal(2, 11, ZoneId.FOREST, 29, 5, "Exit to Whispering Forest", "Keluar ke Hutan Rimba")
+            ),
+            chests = emptyList(),
+            monsterSpawns = emptyList()
+        )
+    }
+
+    // -----------------------------------------------------
+    // NEW BIOME 2: AZURE COAST / BEACH (Shoreline waves, Wooden Dock, Water Slimes)
+    // -----------------------------------------------------
+    private fun buildBeachMap(): ZoneMap {
+        val w = 34; val h = 24
+        val g = buildGrid(w, h, TileType.BEACH_SAND)
+        // North & West borders: palm trees/grass
+        for (x in 0 until w) g[0][x] = TileType.TREE
+        for (y in 0 until h) g[y][0] = TileType.TREE
+
+        // Grassy coastal bluff on north-west
+        for (y in 1..10) {
+            for (x in 1..16) g[y][x] = if ((x + y) % 5 == 0) TileType.GRASS_FLOWER else TileType.GRASS
+        }
+        // Dirt path from North Gate down to Wooden Dock
+        for (y in 2..15) g[y][11] = TileType.DIRT_PATH
+        for (x in 2..31) g[11][x] = TileType.DIRT_PATH
+
+        // R2-style animated ocean waves on bottom & east shoreline!
+        for (x in 1 until w) {
+            g[16][x] = TileType.SHORELINE_WATER
+            for (y in 17 until h) g[y][x] = TileType.WATER
+        }
+        for (y in 13..16) {
+            g[y][33] = TileType.WATER
+            g[y][32] = TileType.SHORELINE_WATER
+        }
+
+        // Wooden Pier / Dock extending into ocean (like R2 bottom-right!)
+        for (y in 15..20) {
+            g[y][16] = TileType.WOODEN_DOCK
+            g[y][17] = TileType.WOODEN_DOCK
+        }
+        // Seaside camp table & stools (like R2 left side!)
+        g[12][7] = TileType.TABLE_CHAIR
+        listOf(4 to 4, 6 to 5, 14 to 4, 21 to 4, 28 to 5).forEach { (x, y) -> g[y][x] = TileType.TREE }
+        listOf(8 to 14, 23 to 13, 27 to 8).forEach { (x, y) -> g[y][x] = TileType.ROCK }
+
+        // Grand Gates connecting Beach <-> Ars, Forest, Rapan
+        g[1][11] = TileType.PORTAL; g[2][11] = TileType.GRAND_GATE
+        g[11][32] = TileType.PORTAL; g[11][31] = TileType.GRAND_GATE
+        g[15][24] = TileType.PORTAL; g[14][24] = TileType.GRAND_GATE
+
+        g[4][29] = TileType.CHEST_CLOSED
+
+        return ZoneMap(
+            zoneId = ZoneId.BEACH,
+            width = w, height = h, tiles = g,
+            portals = listOf(
+                ZonePortal(11, 1, ZoneId.ARS, 11, 20, "Gate to Ars Village", "Gerbang ke Desa Ars"),
+                ZonePortal(32, 11, ZoneId.FOREST, 3, 11, "Gate to Whispering Forest", "Gerbang ke Hutan Rimba"),
+                ZonePortal(24, 15, ZoneId.RAPAN, 11, 3, "Gate to Rapan Oasis", "Gerbang ke Kota Rapan")
+            ),
+            chests = listOf(ZoneChest("beach_chest_1", 29, 4, "fish_soup", 140)),
+            monsterSpawns = listOf(
+                Triple("water_slime", 19, 14),
+                Triple("water_slime", 23, 15),
+                Triple("water_slime", 28, 14),
+                Triple("water_slime", 14, 14),
+                Triple("slime", 7, 7),
+                Triple("slime", 24, 7)
+            )
+        )
+    }
+
+    // -----------------------------------------------------
+    // 13 ENTERABLE BUILDING INTERIORS (Exit door always at entrance!)
+    // -----------------------------------------------------
+    private fun makeInteriorBase(w: Int = 15, h: Int = 11): Array<Array<TileType>> {
+        val g = buildGrid(w, h, TileType.INTERIOR_FLOOR)
+        border(g, TileType.INTERIOR_WALL)
+        // Central rug runner leading to exit door at bottom center (7, 9)
+        for (y in 4..8) {
+            g[y][6] = TileType.INTERIOR_RUG
+            g[y][7] = TileType.INTERIOR_RUG
+            g[y][8] = TileType.INTERIOR_RUG
+        }
+        g[h - 2][w / 2] = TileType.HOUSE_DOOR
+        return g
+    }
+
+    private fun buildAllInteriors(): Map<String, InteriorMap> {
+        val list = mutableListOf<InteriorMap>()
+
+        // 1. Ars Smithy
+        run {
+            val g = makeInteriorBase()
+            g[2][3] = TileType.ANVIL_FORGE; g[2][4] = TileType.ANVIL_FORGE
+            g[5][2] = TileType.SHOP_COUNTER; g[5][3] = TileType.SHOP_COUNTER
+            g[2][11] = TileType.TORCH; g[7][2] = TileType.TABLE_CHAIR
+            list.add(InteriorMap("ars_smithy", "Bram's Smithy", "Bengkel Pandai Besi", 15, 11, g, 7, 9, 7, 8))
+        }
+        // 2. Ars Main Village Hall
+        run {
+            val g = makeInteriorBase()
+            g[2][3] = TileType.BOOKSHELF; g[2][4] = TileType.BOOKSHELF; g[2][10] = TileType.BOOKSHELF; g[2][11] = TileType.BOOKSHELF
+            g[2][7] = TileType.GUILD_EMBLEM
+            g[5][3] = TileType.TABLE_CHAIR; g[5][11] = TileType.TABLE_CHAIR
+            g[3][12] = TileType.CHEST_CLOSED
+            list.add(InteriorMap("ars_main_hall", "Ars Village Hall", "Balai Desa Ars", 15, 11, g, 7, 9, 7, 8,
+                chests = listOf(ZoneChest("ars_hall_chest", 12, 3, "iron_ore", 60))))
+        }
+        // 3. Ars Tavern
+        run {
+            val g = makeInteriorBase()
+            g[3][3] = TileType.TABLE_CHAIR; g[3][11] = TileType.TABLE_CHAIR
+            g[6][3] = TileType.TABLE_CHAIR; g[6][11] = TileType.BED
+            g[2][6] = TileType.SHOP_COUNTER; g[2][8] = TileType.SHOP_COUNTER
+            list.add(InteriorMap("ars_tavern", "Torin's Tavern", "Kedai Koki Torin", 15, 11, g, 7, 9, 7, 8))
+        }
+        // 4. Sharia Arcane Library
+        run {
+            val g = makeInteriorBase()
+            for (x in 2..5) g[2][x] = TileType.BOOKSHELF
+            for (x in 9..12) g[2][x] = TileType.BOOKSHELF
+            g[4][3] = TileType.MAGIC_PILLAR; g[4][11] = TileType.MAGIC_PILLAR
+            g[6][11] = TileType.SHOP_COUNTER
+            list.add(InteriorMap("sharia_library", "Sharia Arcane Library", "Perpustakaan Sihir Sharia", 15, 11, g, 7, 9, 7, 8))
+        }
+        // 5. Sharia Main Guild Hall
+        run {
+            val g = makeInteriorBase()
+            g[2][7] = TileType.GUILD_EMBLEM; g[2][6] = TileType.BANNER; g[2][8] = TileType.BANNER
+            g[3][3] = TileType.MAGIC_PILLAR; g[3][11] = TileType.MAGIC_PILLAR
+            g[5][3] = TileType.TABLE_CHAIR; g[3][12] = TileType.CHEST_CLOSED
+            list.add(InteriorMap("sharia_guild_hall", "Sharia Guild Hall", "Aula Utama Guild Sharia", 15, 11, g, 7, 9, 7, 8,
+                chests = listOf(ZoneChest("sharia_hall_chest", 12, 3, "magic_scroll", 100))))
+        }
+        // 6. Ratakia Main Sanctum
+        run {
+            val g = makeInteriorBase()
+            g[2][3] = TileType.TORCH; g[2][11] = TileType.TORCH
+            g[4][4] = TileType.MAGIC_PILLAR; g[4][10] = TileType.MAGIC_PILLAR
+            g[3][12] = TileType.CHEST_CLOSED
+            list.add(InteriorMap("ratakia_sanctum", "Ratakia Sanctum", "Kuil Utama Ratakia", 15, 11, g, 7, 9, 7, 8,
+                chests = listOf(ZoneChest("ratakia_hall_chest", 12, 3, "antidote", 110))))
+        }
+        // 7. Ratakia Supply Outpost
+        run {
+            val g = makeInteriorBase()
+            g[2][3] = TileType.BED; g[2][4] = TileType.BED; g[5][11] = TileType.TABLE_CHAIR
+            g[3][12] = TileType.CHEST_CLOSED
+            list.add(InteriorMap("ratakia_outpost", "Ratakia Supply House", "Pos Bekal Ratakia", 15, 11, g, 7, 9, 7, 8,
+                chests = listOf(ZoneChest("ratakia_supply_chest", 12, 3, "health_potion", 90))))
+        }
+        // 8. Rapan Grand Bazaar Hall
+        run {
+            val g = makeInteriorBase()
+            g[2][3] = TileType.SHOP_COUNTER; g[2][4] = TileType.SHOP_COUNTER
+            g[2][10] = TileType.SHOP_COUNTER; g[2][11] = TileType.SHOP_COUNTER
+            g[5][3] = TileType.TABLE_CHAIR; g[3][12] = TileType.CHEST_CLOSED
+            list.add(InteriorMap("rapan_bazaar", "Rapan Grand Bazaar", "Gedung Bazar Rapan", 15, 11, g, 7, 9, 7, 8,
+                chests = listOf(ZoneChest("rapan_hall_chest", 12, 3, "stamina_potion", 140))))
+        }
+        // 9. Rapan Oasis Healer House
+        run {
+            val g = makeInteriorBase()
+            g[2][3] = TileType.BED; g[2][11] = TileType.BED; g[5][4] = TileType.TABLE_CHAIR
+            g[3][12] = TileType.CHEST_CLOSED
+            list.add(InteriorMap("rapan_healer", "Oasis Healer House", "Rumah Tabib Oasis", 15, 11, g, 7, 9, 7, 8,
+                chests = listOf(ZoneChest("rapan_healer_chest", 12, 3, "elixir", 120))))
+        }
+        // 10. Rikarisu Obsidian Keep
+        run {
+            val g = makeInteriorBase()
+            g[2][7] = TileType.DEMON_ALTAR; g[2][3] = TileType.BOOKSHELF; g[2][11] = TileType.BOOKSHELF
+            g[3][12] = TileType.CHEST_CLOSED
+            list.add(InteriorMap("rikarisu_tower", "Rikarisu Keep", "Menara Utama Rikarisu", 15, 11, g, 7, 9, 7, 8,
+                chests = listOf(ZoneChest("rikarisu_keep_chest", 12, 3, "magic_stone", 200))))
+        }
+        // 11. Rikarisu Hunter Barracks
+        run {
+            val g = makeInteriorBase()
+            g[2][3] = TileType.BED; g[2][11] = TileType.ANVIL_FORGE; g[5][3] = TileType.TABLE_CHAIR
+            list.add(InteriorMap("rikarisu_barracks", "Hunter Barracks", "Barak Pemburu Iblis", 15, 11, g, 7, 9, 7, 8))
+        }
+        // 12. Roa Citadel Throne Hall
+        run {
+            val g = makeInteriorBase()
+            g[2][6] = TileType.BANNER; g[2][7] = TileType.GUILD_EMBLEM; g[2][8] = TileType.BANNER
+            g[4][3] = TileType.MAGIC_PILLAR; g[4][11] = TileType.MAGIC_PILLAR
+            g[3][12] = TileType.CHEST_CLOSED
+            list.add(InteriorMap("roa_citadel", "Roa Throne Hall", "Aula Takhta Roa", 15, 11, g, 7, 9, 7, 8,
+                chests = listOf(ZoneChest("roa_throne_chest", 12, 3, "elixir", 300))))
+        }
+        // 13. Roa Royal Armory
+        run {
+            val g = makeInteriorBase()
+            g[2][3] = TileType.ANVIL_FORGE; g[2][11] = TileType.ANVIL_FORGE
+            g[5][3] = TileType.SHOP_COUNTER; g[3][12] = TileType.CHEST_CLOSED
+            list.add(InteriorMap("roa_armory", "Royal Armory", "Gudang Senjata Kerajaan", 15, 11, g, 7, 9, 7, 8,
+                chests = listOf(ZoneChest("roa_armory_chest", 12, 3, "steel_ingot", 240))))
+        }
+
+        return list.associateBy { it.buildingId }
     }
 }
