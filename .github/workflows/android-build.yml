@@ -1,4 +1,4 @@
-name: Build IRON FIGHT APK
+name: Build IRON FIGHT Release APK
 
 on:
   push:
@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   build-apk:
-    name: Build Latest Debug APK
+    name: Build Signed Release APK
     runs-on: ubuntu-latest
 
     steps:
@@ -29,22 +29,67 @@ jobs:
         uses: android-actions/setup-android@v3
 
       - name: Install Android SDK Platform 36.1 & Build Tools 36.0.0
+        shell: bash
         run: |
-          yes | sdkmanager --licenses > /dev/null 2>&1 || true
-          sdkmanager --install "platform-tools" "platforms;android-36.1" "build-tools;36.0.0"
+          SDK_DIR="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "ANDROID_HOME=$SDK_DIR" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_DIR" >> "$GITHUB_ENV"
+          mkdir -p "$SDK_DIR/licenses"
+          printf "24333f8a63b6825ea9c5514f83c2829b004d1fee\nd56f5187479451eabf01fb78af6dfcb131a6481e\n8933bad161af4178b1185d1a37fbf41ea5269c55\n" > "$SDK_DIR/licenses/android-sdk-license"
+          printf "84831b9409646a918e30573bab4c9c91346d8abd\n" > "$SDK_DIR/licenses/android-sdk-preview-license"
+          SDKMGR="$(command -v sdkmanager || find "$SDK_DIR/cmdline-tools" -name sdkmanager -type f 2>/dev/null | head -n 1)"
+          if [ -z "$SDKMGR" ]; then
+            echo "ERROR: sdkmanager not found in $SDK_DIR"
+            exit 1
+          fi
+          (yes || true) | "$SDKMGR" --sdk_root="$SDK_DIR" --licenses > /dev/null 2>&1 || true
+          "$SDKMGR" --sdk_root="$SDK_DIR" --install "platform-tools" "platforms;android-36.1" "build-tools;36.0.0"
+          ls -ld "$SDK_DIR/platforms/android-36.1" "$SDK_DIR/build-tools/36.0.0"
 
-      - name: Prepare Debug Keystore
+      - name: Prepare Debug & Release Keystores
+        shell: bash
+        env:
+          SECRET_KS_B64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          SECRET_STORE_PASS: ${{ secrets.STORE_PASSWORD }}
+          SECRET_KEY_PASS: ${{ secrets.KEY_PASSWORD }}
         run: |
           if [ ! -f debug.keystore ]; then
             if [ -f debug.keystore.base64 ]; then
               tr -d '\r\n' < debug.keystore.base64 | base64 -d > debug.keystore
             else
-              keytool -genkeypair -v -keystore debug.keystore \
+              keytool -genkeypair -noprompt -keystore debug.keystore \
                 -storepass android -alias androiddebugkey -keypass android \
                 -keyalg RSA -keysize 2048 -validity 10000 \
                 -dname "CN=Android Debug,O=Android,C=US"
             fi
           fi
+
+          RELEASE_KS="${{ runner.temp }}/my-upload-key.jks"
+          rm -f "$RELEASE_KS"
+
+          if [ -n "$SECRET_KS_B64" ] && [ -n "$SECRET_STORE_PASS" ] && [ -n "$SECRET_KEY_PASS" ]; then
+            echo "Using persistent release keystore from GitHub Secrets."
+            printf "%s" "$SECRET_KS_B64" | tr -d '\r\n' | base64 -d > "$RELEASE_KS"
+            STORE_PASS="$SECRET_STORE_PASS"
+            KEY_PASS="$SECRET_KEY_PASS"
+          else
+            echo "::notice::RELEASE_KEYSTORE_BASE64 secret not configured; generating signed Release APK keystore for this CI build."
+            GENERATED_PASS="$(openssl rand -hex 16)"
+            echo "::add-mask::$GENERATED_PASS"
+            keytool -genkeypair -noprompt \
+              -keystore "$RELEASE_KS" \
+              -storepass "$GENERATED_PASS" \
+              -keypass "$GENERATED_PASS" \
+              -alias upload \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=IRON FIGHT, OU=Release, O=IRON FIGHT, L=Jakarta, C=ID"
+            STORE_PASS="$GENERATED_PASS"
+            KEY_PASS="$GENERATED_PASS"
+          fi
+
+          echo "KEYSTORE_PATH=$RELEASE_KS" >> "$GITHUB_ENV"
+          echo "STORE_PASSWORD=$STORE_PASS" >> "$GITHUB_ENV"
+          echo "KEY_PASSWORD=$KEY_PASS" >> "$GITHUB_ENV"
 
       - name: Set up Gradle 9.3.1
         uses: gradle/actions/setup-gradle@v4
@@ -52,43 +97,71 @@ jobs:
           gradle-version: '9.3.1'
 
       - name: Run Core Unit Tests
-        run: gradle :app:testDebugUnitTest --tests "com.example.ExampleUnitTest" --no-daemon
-
-      - name: Build Latest APK (assembleDebug)
-        id: build_apk
+        shell: bash
         run: |
-          gradle :app:assembleDebug --no-daemon --stacktrace
-          APP_VERSION=$(grep -E 'versionName\s*=' app/build.gradle.kts | head -n 1 | sed -E 's/.*"([^"]+)".*/\1/')
+          gradle --version
+          gradle :app:testDebugUnitTest --tests "com.example.ExampleUnitTest" --no-daemon --no-configuration-cache
+
+      - name: Build & Verify Signed Release APK (v2 + v3)
+        id: build_apk
+        shell: bash
+        run: |
+          gradle :app:assembleRelease --no-daemon --no-configuration-cache --stacktrace
+
+          APP_VERSION="$(grep -E 'versionName\s*=' app/build.gradle.kts | head -n 1 | sed -E 's/.*"([^"]+)".*/\1/')"
           APP_VERSION="${APP_VERSION:-1.1.0}"
-          APK_SOURCE="app/build/outputs/apk/debug/app-debug.apk"
+          APK_SOURCE="app/build/outputs/apk/release/app-release.apk"
           if [ ! -f "$APK_SOURCE" ]; then
-            echo "ERROR: APK output not found at $APK_SOURCE"
+            echo "ERROR: Release APK not found at $APK_SOURCE"
             exit 1
           fi
-          APK_OUT="IRON-FIGHT-v${APP_VERSION}-debug.apk"
-          cp "$APK_SOURCE" "$APK_OUT"
+
+          OUT_DIR="${{ runner.temp }}/apk-output"
+          mkdir -p "$OUT_DIR"
+          APK_NAME="IRON-FIGHT-v${APP_VERSION}.apk"
+          APK_OUT="$OUT_DIR/$APK_NAME"
+
+          APKSIGNER="$ANDROID_HOME/build-tools/36.0.0/apksigner"
+          "$APKSIGNER" sign \
+            --ks "$KEYSTORE_PATH" \
+            --ks-key-alias upload \
+            --ks-pass "env:STORE_PASSWORD" \
+            --key-pass "env:KEY_PASSWORD" \
+            --v2-signing-enabled true \
+            --v3-signing-enabled true \
+            --min-sdk-version 24 \
+            --out "$APK_OUT" \
+            "$APK_SOURCE"
+
+          "$APKSIGNER" verify --verbose --print-certs "$APK_OUT"
+          (cd "$OUT_DIR" && sha256sum "$APK_NAME" > "${APK_NAME}.sha256")
+          ls -lh "$OUT_DIR"
+
           echo "app_version=$APP_VERSION" >> "$GITHUB_OUTPUT"
-          echo "apk_file=$APK_OUT" >> "$GITHUB_OUTPUT"
-          ls -lh "$APK_OUT"
+          echo "apk_name=$APK_NAME" >> "$GITHUB_OUTPUT"
+          echo "out_dir=$OUT_DIR" >> "$GITHUB_OUTPUT"
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: IRON-FIGHT-v${{ steps.build_apk.outputs.app_version }}-APK
-          path: ${{ steps.build_apk.outputs.apk_file }}
+          name: IRON-FIGHT-v${{ steps.build_apk.outputs.app_version }}-Release-APK
+          path: |
+            ${{ steps.build_apk.outputs.out_dir }}/${{ steps.build_apk.outputs.apk_name }}
+            ${{ steps.build_apk.outputs.out_dir }}/${{ steps.build_apk.outputs.apk_name }}.sha256
           retention-days: 30
           if-no-files-found: error
 
-      - name: Publish APK to GitHub Releases
+      - name: Publish Release APK to GitHub Releases
         if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           APP_VERSION="${{ steps.build_apk.outputs.app_version }}"
-          APK_FILE="${{ steps.build_apk.outputs.apk_file }}"
+          APK_PATH="${{ steps.build_apk.outputs.out_dir }}/${{ steps.build_apk.outputs.apk_name }}"
+          SHA_PATH="${APK_PATH}.sha256"
           TAG="v${APP_VERSION}-build.${{ github.run_number }}"
-          gh release create "$TAG" "$APK_FILE" \
+          gh release create "$TAG" "$APK_PATH" "$SHA_PATH" \
             --title "IRON FIGHT v${APP_VERSION} (Build #${{ github.run_number }})" \
-            --notes "Automated APK build for IRON FIGHT v${APP_VERSION} (Commit: ${{ github.sha }})" \
+            --notes "Release APK build (non-debuggable, APK Signature Scheme v2 + v3) for IRON FIGHT v${APP_VERSION}. Jika Google Play Protect memunculkan pemindaian aplikasi baru di Android 13-16, pilih Pindai / Tetap Instal." \
             --latest
