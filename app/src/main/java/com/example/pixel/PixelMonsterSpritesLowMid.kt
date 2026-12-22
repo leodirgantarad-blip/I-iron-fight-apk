@@ -66,6 +66,39 @@ internal object PixelMonsterSpritesLowMid {
         }
     }
 
+    /**
+     * Gambar baris-baris blok bertingkat. Tiap baris: y, x0 (inklusif), x1 (eksklusif) dalam koordinat dasar.
+     * s = faktor skala (1 = normal). Hanya rect tegas, tanpa ellipse/anti-alias/gradient.
+     */
+    private fun drawRows(
+        g: PixelGrid,
+        rows: List<IntArray>,
+        dx: Int,
+        dy: Int,
+        s: Float,
+        light: Int,
+        mid: Int,
+        dark: Int
+    ) {
+        val n = rows.size
+        for ((i, row) in rows.withIndex()) {
+            val ys = (row[0] * s).toInt()
+            val ye = ((row[0] + 1) * s).toInt()
+            val xs = (row[1] * s).toInt()
+            val xe = (row[2] * s).toInt()
+            if (xe <= xs || ye <= ys) continue
+            val col = when {
+                i < n / 3 -> light
+                i < (n * 2) / 3 -> mid
+                else -> dark
+            }
+            g.rect(xs + dx, ys + dy, xe - xs, ye - ys, col)
+        }
+    }
+
+    private fun legRows(x0: Int, x1: Int, yFrom: Int, yTo: Int): List<IntArray> =
+        (yFrom..yTo).map { intArrayOf(it, x0, x1) }
+
     fun drawSlime(
         light: Int,
         mid: Int,
@@ -89,43 +122,60 @@ internal object PixelMonsterSpritesLowMid {
                 else -> Triple(15, 13, 29)
             }
             EnemyAnimState.WALK -> when (frame % 4) {
-                1 -> Triple(13, 15, 23) // Hop apex
-                2 -> Triple(17, 11, 31) // Landing squash
+                1 -> Triple(13, 15, 23)
+                2 -> Triple(17, 11, 31)
                 else -> Triple(15, 13, 28)
             }
             EnemyAnimState.ATTACK -> when (frame) {
-                0 -> Triple(17, 11, 31) // Compress
-                1 -> Triple(18, 9, 33)  // Deep anticipation squash
-                2 -> Triple(13, 15, 25) // Lunge forward
+                0 -> Triple(17, 11, 31)
+                1 -> Triple(18, 9, 33)
+                2 -> Triple(13, 15, 25)
                 else -> Triple(16, 12, 29)
             }
             EnemyAnimState.HIT -> Triple(17, 10, 32)
         }
 
-        // Tubuh: blok bertingkat, tiga tone
-        val bodyX = cx - rx
-        val bodyY = cy - ry
-        val cut = (rx / 5).coerceAtLeast(2)
-        beveledBody(g, bodyX, bodyY, rx * 2, ry * 2, cut, light, mid, dark)
+        // Tubuh gel: baris bertingkat. Atas sempit -> tengah lebar -> bawah sedikit melebar.
+        val top = cy - ry
+        val h = ry * 2
+        val rows = ArrayList<IntArray>()
+        for (r in 0 until h) {
+            val t = (r + 0.5f) / h
+            val f = when {
+                t < 0.25f -> 0.45f + 0.55f * (t / 0.25f)
+                t < 0.7f -> 1f
+                else -> 1f - 0.12f * ((t - 0.7f) / 0.3f)
+            }
+            val half = (rx * f + 0.5f).toInt().coerceAtLeast(2)
+            rows.add(intArrayOf(top + r, cx - half, cx + half))
+        }
+        drawRows(g, rows, 0, 0, 1f, light, mid, dark)
 
-        // Kilau bertingkat di kiri atas
-        g.rect(bodyX + cut, bodyY + 2, 4, 2, highlight)
-        g.rect(bodyX + cut + 1, bodyY + 4, 2, 1, highlight)
-        g.px(bodyX + cut + 6, bodyY + 3, highlight)
+        // Kilau basah bertingkat, kiri atas
+        g.rect(cx - rx + 4, top + 3, 3, 1, highlight)
+        g.rect(cx - rx + 3, top + 4, 2, 2, highlight)
+        g.px(cx - rx + 6, top + 5, highlight)
 
-        // Inti di dalam tubuh (slime: inti gelap, air: kilau)
-        g.rect(cx - 3, cy + 1, 6, 3, if (isWater) highlight else mid)
+        // Inti gelap di tengah bawah (air: inti terang)
+        g.rect(cx - 3, cy + 2, 6, 3, if (isWater) highlight else dark)
+
+        val bottom = cy + ry
         if (isWater) {
-            g.rect(cx - rx + 4, cy - 2, 3, 1, highlight)
-            g.rect(cx + rx - 7, cy - 3, 3, 1, highlight)
+            // Riak gelombang biru muda
+            g.rect(cx - rx + 5, cy - 1, 5, 1, highlight)
+            g.rect(cx + rx - 9, cy + 3, 4, 1, highlight)
+            g.rect(cx + 1, cy - 4, 3, 1, highlight)
+            // Tetesan encer
+            g.rect(cx + rx - 5, bottom - 1, 1, 3, highlight)
         } else {
-            // Lendir menetes dari tepi bawah
-            g.rect(cx + rx - 6, cy + ry - 1, 2, 3, mid)
-            g.rect(cx + rx - 5, cy + ry + 1, 1, 2, dark)
-            g.rect(cx - rx + 3, cy + ry - 1, 2, 2, mid)
+            // Dua tetesan lendir menggantung dari tepi bawah
+            g.rect(cx + rx - 6, bottom - 2, 2, 4, mid)
+            g.rect(cx + rx - 6, bottom + 2, 2, 1, mid)
+            g.rect(cx - rx + 4, bottom - 2, 2, 3, mid)
+            g.rect(cx - rx + 4, bottom + 1, 2, 1, mid)
         }
 
-        // Mata melengkung (HIT: menyipit)
+        // Mata tegas (putih + pupil), HIT menyipit
         val eyeY = cy - 1
         if (anim == EnemyAnimState.HIT) {
             g.line(cx - 6, eyeY - 1, cx - 3, eyeY + 1, OUTLINE)
@@ -134,11 +184,15 @@ internal object PixelMonsterSpritesLowMid {
             g.line(cx + 3, eyeY + 1, cx + 6, eyeY - 1, OUTLINE)
         } else {
             val browCol = if (anim == EnemyAnimState.ATTACK && frame >= 1) FIRE_MID else OUTLINE
-            g.px(cx - 6, eyeY + 1, OUTLINE); g.rect(cx - 5, eyeY - 1, 2, 2, browCol); g.px(cx - 3, eyeY + 1, OUTLINE)
-            g.px(cx + 3, eyeY + 1, OUTLINE); g.rect(cx + 4, eyeY - 1, 2, 2, browCol); g.px(cx + 6, eyeY + 1, OUTLINE)
+            g.rect(cx - 6, eyeY - 2, 3, 1, browCol)
+            g.rect(cx + 3, eyeY - 2, 3, 1, browCol)
+            g.rect(cx - 6, eyeY - 1, 3, 3, WHITE)
+            g.rect(cx - 5, eyeY, 2, 2, OUTLINE)
+            g.rect(cx + 3, eyeY - 1, 3, 3, WHITE)
+            g.rect(cx + 4, eyeY, 2, 2, OUTLINE)
         }
 
-        // Mulut: blok kecil, bertaring saat menyerang
+        // Mulut kecil; saat menyerang terbuka dengan taring
         val mouthY = eyeY + 4
         if (anim == EnemyAnimState.ATTACK && frame >= 2) {
             g.rect(cx - 3, mouthY, 6, 2, CRIMSON_OPEN_MOUTH)
@@ -202,36 +256,66 @@ internal object PixelMonsterSpritesLowMid {
         val stride = if (anim == EnemyAnimState.WALK) (if (frame % 2 == 0) 3 else -3) else 0
         val crouch = if (anim == EnemyAnimState.ATTACK && frame <= 1) 3 else 0
         val lunge = if (anim == EnemyAnimState.ATTACK && frame >= 2) 4 else if (anim == EnemyAnimState.HIT) -3 else 0
+        val dx = lunge
+        val dy = crouch
 
-        // Ekor
-        g.thickLine(12 + lunge, 24 + crouch, 5 + lunge, 19 + crouch, 1, EARTH_DARK)
-        // Kaki
-        g.rect(13 + lunge - stride, 30 + crouch, 4, 10 - crouch, EARTH_DARK)
-        g.rect(27 + lunge + stride, 30 + crouch, 4, 10 - crouch, EARTH_DARK)
-        g.rect(16 + lunge + stride, 31 + crouch, 4, 10 - crouch, EARTH_MID)
-        g.rect(30 + lunge - stride, 31 + crouch, 4, 10 - crouch, EARTH_MID)
+        // Ekor pendek melengkung dengan jumbai
+        val tail = listOf(intArrayOf(16, 3, 5), intArrayOf(17, 3, 6), intArrayOf(18, 4, 7), intArrayOf(19, 5, 8), intArrayOf(20, 7, 10), intArrayOf(21, 9, 12))
+        drawRows(g, tail, dx, dy, 1f, EARTH_LIGHT, EARTH_MID, EARTH_DARK)
 
-        // Tubuh anjing: blok otot
-        beveledBody(g, 12 + lunge, 19 + crouch, 22, 13, 3, EARTH_LIGHT, EARTH_MID, EARTH_DARK)
-        g.rect(28 + lunge, 22 + crouch, 3, 9, EARTH_DARK)
-        // Kalung berduri
-        g.rect(27 + lunge, 22 + crouch, 7, 2, CHARCOAL_ARMOR)
-        g.triangle(28 + lunge, 22 + crouch, 29 + lunge, 18 + crouch, 31 + lunge, 22 + crouch, STEEL_LIGHT)
-        g.triangle(31 + lunge, 22 + crouch, 32 + lunge, 18 + crouch, 34 + lunge, 22 + crouch, STEEL_LIGHT)
-        // Leher dan kepala
-        beveledBody(g, 28 + lunge, 13 + crouch, 10, 10, 2, EARTH_LIGHT, EARTH_MID, EARTH_DARK)
-        // Telinga
-        g.triangle(28 + lunge, 14 + crouch, 27 + lunge, 8 + crouch, 32 + lunge, 14 + crouch, EARTH_DARK)
-        g.triangle(33 + lunge, 14 + crouch, 35 + lunge, 8 + crouch, 37 + lunge, 14 + crouch, EARTH_MID)
-        // Moncong, alis, taring
-        g.rect(34 + lunge, 15 + crouch, 5, 1, EARTH_DARK)
-        g.shadedRect(36 + lunge, 19 + crouch, 7, 4, EARTH_LIGHT, EARTH_MID, EARTH_DARK)
-        g.px(42 + lunge, 19 + crouch, OUTLINE)
+        // Kaki belakang (dudukan pinggul) dan depan (dada); berotot dengan cakar
+        g.rect(14 + dx - stride, 30 + dy, 4, 10, EARTH_DARK)
+        g.rect(19 + dx - stride, 30 + dy, 3, 10, EARTH_DARK)
+        g.rect(12 + dx - stride, 40 + dy, 6, 2, EARTH_DARK)
+        g.px(12 + dx - stride, 42 + dy, CREAM)
+        g.px(17 + dx - stride, 42 + dy, CREAM)
+        g.rect(28 + dx + stride, 30 + dy, 4, 10, EARTH_MID)
+        g.rect(33 + dx + stride, 30 + dy, 3, 10, EARTH_DARK)
+        g.rect(27 + dx + stride, 40 + dy, 6, 2, EARTH_DARK)
+        g.px(27 + dx + stride, 42 + dy, CREAM)
+        g.px(32 + dx + stride, 42 + dy, CREAM)
+
+        // Tubuh: pinggul rendah, dada bidang di depan (baris bertingkat)
+        val body = listOf(
+            intArrayOf(18, 20, 36), intArrayOf(19, 17, 36), intArrayOf(20, 14, 36), intArrayOf(21, 12, 36),
+            intArrayOf(22, 11, 35), intArrayOf(23, 10, 35), intArrayOf(24, 10, 34), intArrayOf(25, 10, 34),
+            intArrayOf(26, 11, 35), intArrayOf(27, 13, 34), intArrayOf(28, 16, 33), intArrayOf(29, 18, 32),
+            intArrayOf(30, 19, 31)
+        )
+        drawRows(g, body, dx, dy, 1f, EARTH_LIGHT, EARTH_MID, EARTH_DARK)
+        g.rect(14 + dx, 20 + dy, 14, 1, EARTH_DARK)           // garis gelap punggung
+        g.rect(28 + dx, 23 + dy, 3, 4, EARTH_LIGHT)            // dada terang
+
+        // Kalung berduri tebal
+        g.rect(26 + dx, 21 + dy, 9, 3, CHARCOAL_ARMOR)
+        g.triangle(27 + dx, 21 + dy, 28 + dx, 17 + dy, 29 + dx, 21 + dy, STEEL_LIGHT)
+        g.triangle(30 + dx, 21 + dy, 31 + dx, 17 + dy, 32 + dx, 21 + dy, STEEL_LIGHT)
+        g.triangle(33 + dx, 21 + dy, 34 + dx, 18 + dy, 35 + dx, 21 + dy, STEEL_LIGHT)
+
+        // Kepala dan moncong tegas
+        val head = listOf(
+            intArrayOf(14, 29, 37), intArrayOf(15, 28, 38), intArrayOf(16, 27, 38), intArrayOf(17, 26, 38)
+        )
+        drawRows(g, head, dx, dy, 1f, EARTH_LIGHT, EARTH_MID, EARTH_DARK)
+        val snout = listOf(
+            intArrayOf(18, 35, 43), intArrayOf(19, 36, 44), intArrayOf(20, 36, 45), intArrayOf(21, 36, 44), intArrayOf(22, 35, 41)
+        )
+        drawRows(g, snout, dx, dy, 1f, EARTH_LIGHT, EARTH_MID, EARTH_DARK)
+        g.rect(43 + dx, 19 + dy, 1, 2, OUTLINE)                // cuping hidung
+        g.rect(31 + dx, 14 + dy, 4, 1, EARTH_DARK)             // alis
+        g.rect(32 + dx, 15 + dy, 2, 2, FIRE_LIGHT)             // mata tajam
+        // Telinga runcing tegak
+        g.triangle(27 + dx, 15 + dy, 25 + dx, 6 + dy, 31 + dx, 14 + dy, EARTH_DARK)
+        g.triangle(31 + dx, 14 + dy, 35 + dx, 6 + dy, 36 + dx, 15 + dy, EARTH_MID)
+        // Taring atas
+        g.triangle(38 + dx, 20 + dy, 39 + dx, 23 + dy, 40 + dx, 20 + dy, WHITE)
+        g.triangle(42 + dx, 20 + dy, 43 + dx, 23 + dy, 44 + dx, 20 + dy, WHITE)
+        // Rahang terbuka saat menyerang
         if (anim == EnemyAnimState.ATTACK) {
-            g.rect(37 + lunge, 23 + crouch, 5, 2, CRIMSON_OPEN_MOUTH)
+            g.rect(36 + dx, 22 + dy, 7, 2, CRIMSON_OPEN_MOUTH)
+            g.px(38 + dx, 23 + dy, WHITE)
+            g.px(42 + dx, 23 + dy, WHITE)
         }
-        g.px(40 + lunge, 23 + crouch, WHITE)
-        g.rect(34 + lunge, 17 + crouch, 2, 2, FIRE_LIGHT)
 
         if (facing == Direction.LEFT) g.flipHorizontal()
         g.addOutline()
@@ -244,35 +328,69 @@ internal object PixelMonsterSpritesLowMid {
         val stride = if (anim == EnemyAnimState.WALK) (if (frame % 2 == 0) 4 else -4) else 0
         val crouch = if (anim == EnemyAnimState.ATTACK && frame <= 1) 4 else 0
         val lunge = if (anim == EnemyAnimState.ATTACK && frame >= 2) 5 else if (anim == EnemyAnimState.HIT) -4 else 0
+        val dx = lunge
+        val dy = crouch
 
-        // Ekor lebat (blok)
-        beveledBody(g, 4 + lunge, 19 + crouch, 12, 7, 2, STEEL_MID, STEEL_DARK, CHARCOAL_DARK)
-        // Kaki
-        g.rect(16 + lunge - stride, 29 + crouch, 4, 12 - crouch, STEEL_DARK)
-        g.rect(37 + lunge + stride, 29 + crouch, 4, 12 - crouch, STEEL_DARK)
-        g.rect(20 + lunge + stride, 30 + crouch, 5, 12 - crouch, STEEL_MID)
-        g.rect(40 + lunge - stride, 30 + crouch, 5, 12 - crouch, STEEL_MID)
+        // Ekor lebat menggantung ke belakang-atas
+        val tail = listOf(
+            intArrayOf(16, 4, 8), intArrayOf(17, 3, 9), intArrayOf(18, 2, 9), intArrayOf(19, 2, 8),
+            intArrayOf(20, 3, 8), intArrayOf(21, 5, 11), intArrayOf(22, 8, 13)
+        )
+        drawRows(g, tail, dx, dy, 1f, STEEL_LIGHT, STEEL_MID, STEEL_DARK)
 
-        // Badan, bahu, dan leher
-        beveledBody(g, 16 + lunge, 18 + crouch, 26, 13, 3, STEEL_LIGHT, STEEL_MID, STEEL_DARK)
-        beveledBody(g, 36 + lunge, 14 + crouch, 12, 13, 2, STEEL_LIGHT, STEEL_MID, STEEL_DARK)
-        // Duri bulu di tengkuk
-        g.triangle(37 + lunge, 15 + crouch, 39 + lunge, 9 + crouch, 42 + lunge, 15 + crouch, STEEL_DARK)
-        g.triangle(42 + lunge, 14 + crouch, 44 + lunge, 8 + crouch, 46 + lunge, 14 + crouch, STEEL_DARK)
-        // Kepala
-        beveledBody(g, 44 + lunge, 11 + crouch, 10, 9, 2, STEEL_LIGHT, STEEL_MID, STEEL_DARK)
-        // Telinga runcing
-        g.triangle(41 + lunge, 11 + crouch, 40 + lunge, 4 + crouch, 45 + lunge, 10 + crouch, STEEL_DARK)
-        g.triangle(46 + lunge, 11 + crouch, 48 + lunge, 4 + crouch, 50 + lunge, 11 + crouch, STEEL_MID)
-        // Moncong dan rahang
-        g.shadedRect(51 + lunge, 15 + crouch, 8, 5, STEEL_LIGHT, STEEL_MID, STEEL_DARK)
-        g.px(58 + lunge, 15 + crouch, OUTLINE)
+        // Kaki belakang menekuk di hock (siap melompat)
+        val rearNear = legRows(14, 22, 24, 30) + listOf(
+            intArrayOf(31, 16, 20), intArrayOf(32, 16, 19), intArrayOf(33, 15, 18), intArrayOf(34, 15, 18),
+            intArrayOf(35, 14, 17), intArrayOf(36, 14, 17), intArrayOf(37, 14, 16), intArrayOf(38, 12, 16), intArrayOf(39, 12, 16)
+        )
+        drawRows(g, rearNear, dx - stride, dy, 1f, STEEL_MID, STEEL_DARK, CHARCOAL_DARK)
+        g.px(12 + dx - stride, 40 + dy, CREAM)
+        g.px(15 + dx - stride, 40 + dy, CREAM)
+        val rearFar = legRows(19, 22, 26, 30) + listOf(intArrayOf(31, 21, 23), intArrayOf(32, 20, 22), intArrayOf(33, 19, 21), intArrayOf(34, 19, 21))
+        drawRows(g, rearFar, dx + stride, dy, 1f, STEEL_DARK, CHARCOAL_DARK, CHARCOAL_DARK)
+
+        // Badan: dada dalam, pinggang ramping (baris bertingkat)
+        val body = listOf(
+            intArrayOf(17, 34, 41), intArrayOf(18, 30, 41), intArrayOf(19, 24, 40), intArrayOf(20, 18, 38),
+            intArrayOf(21, 15, 36), intArrayOf(22, 14, 34), intArrayOf(23, 14, 33), intArrayOf(24, 15, 31),
+            intArrayOf(25, 16, 31), intArrayOf(26, 20, 32), intArrayOf(27, 24, 35), intArrayOf(28, 28, 38),
+            intArrayOf(29, 31, 40), intArrayOf(30, 32, 38)
+        )
+        drawRows(g, body, dx, dy, 1f, STEEL_LIGHT, STEEL_MID, STEEL_DARK)
+
+        // Kaki depan lurus berujung cakar
+        g.rect(33 + dx + stride, 29 + dy, 4, 12, STEEL_MID)
+        g.rect(38 + dx - stride, 29 + dy, 3, 12, STEEL_DARK)
+        g.rect(31 + dx + stride, 41 + dy, 6, 2, STEEL_DARK)
+        g.px(31 + dx + stride, 43 + dy, CREAM)
+        g.px(36 + dx + stride, 43 + dy, CREAM)
+
+        // Bulu tengkuk (ruff) bertingkat
+        g.triangle(35 + dx, 18 + dy, 33 + dx, 13 + dy, 39 + dx, 18 + dy, STEEL_DARK)
+        g.triangle(39 + dx, 17 + dy, 40 + dx, 11 + dy, 44 + dx, 16 + dy, STEEL_DARK)
+
+        // Kepala dengan moncong meruncing dan rahang
+        val head = listOf(
+            intArrayOf(12, 42, 50), intArrayOf(13, 41, 51), intArrayOf(14, 40, 52), intArrayOf(15, 40, 53),
+            intArrayOf(16, 40, 54), intArrayOf(17, 40, 56), intArrayOf(18, 40, 58), intArrayOf(19, 40, 59),
+            intArrayOf(20, 41, 58), intArrayOf(21, 41, 56), intArrayOf(22, 41, 53)
+        )
+        drawRows(g, head, dx, dy, 1f, STEEL_LIGHT, STEEL_MID, STEEL_DARK)
+        // Telinga segitiga tegak
+        g.triangle(41 + dx, 13 + dy, 40 + dx, 4 + dy, 46 + dx, 12 + dy, STEEL_MID)
+        g.triangle(46 + dx, 13 + dy, 48 + dx, 4 + dy, 50 + dx, 12 + dy, STEEL_DARK)
+        // Mata kuning menyala, alis, hidung
+        g.rect(45 + dx, 14 + dy, 4, 1, CHARCOAL_DARK)
+        g.rect(46 + dx, 15 + dy, 2, 2, LIGHTNING_LIGHT)
+        g.rect(58 + dx, 18 + dy, 1, 2, OUTLINE)
+        // Gigi
+        g.px(50 + dx, 21 + dy, WHITE)
+        g.px(54 + dx, 21 + dy, WHITE)
         if (anim == EnemyAnimState.ATTACK) {
-            g.rect(52 + lunge, 20 + crouch, 6, 3, CRIMSON_OPEN_MOUTH)
-            g.px(56 + lunge, 19 + crouch, WHITE)
-            g.px(53 + lunge, 19 + crouch, WHITE)
+            g.rect(45 + dx, 22 + dy, 9, 2, CRIMSON_OPEN_MOUTH)
+            g.px(48 + dx, 22 + dy, WHITE)
+            g.px(53 + dx, 22 + dy, WHITE)
         }
-        g.rect(49 + lunge, 13 + crouch, 2, 2, LIGHTNING_LIGHT)
 
         if (facing == Direction.LEFT) g.flipHorizontal()
         g.addOutline()
@@ -369,40 +487,72 @@ internal object PixelMonsterSpritesLowMid {
 
     fun drawWildBoar(w: Int, h: Int, giant: Boolean, frame: Int, anim: EnemyAnimState, facing: Direction): ImageBitmap {
         val g = PixelGrid(w, h)
-        val cx = w / 2; val cy = h / 2 + 2
-        val rx = if (giant) 26 else 18
-        val ry = if (giant) 15 else 10
         val step = if (anim == EnemyAnimState.WALK) (if (frame % 2 == 0) 3 else -3) else 0
         val pullBack = if (anim == EnemyAnimState.ATTACK && frame <= 1) -4 else if (anim == EnemyAnimState.ATTACK) 5 else if (anim == EnemyAnimState.HIT) -3 else 0
+        // Varian raksasa: silhouet sama, diskalakan 1.2x dan ditambah zirah
+        val s = if (giant) 1.2f else 1f
+        val ox = ((w - 64 * s) / 2f).toInt() + pullBack
+        val oy = ((h - 48 * s) / 2f).toInt()
+        val tuskExtra = if (giant) 3 else 0
+        fun px0(x: Int): Int = (x * s).toInt() + ox
+        fun py0(y: Int): Int = (y * s).toInt() + oy
 
-        // Kaki
-        g.rect(cx - rx / 2 + pullBack - step, cy + ry - 3, 5, 9, BROWN_DARK)
-        g.rect(cx + rx / 3 + pullBack + step, cy + ry - 3, 5, 9, BROWN_DARK)
-        // Badan: blok bertingkat
-        beveledBody(g, cx - rx + pullBack, cy - ry, rx * 2, ry * 2, (ry / 4).coerceAtLeast(2), EARTH_LIGHT, EARTH_MID, EARTH_DARK)
-        // Duri bulu di punggung
-        for (bx in (cx - rx + 6) until (cx + rx - 6) step 5) {
-            g.triangle(bx + pullBack, cy - ry, bx + 2 + pullBack, cy - ry - 4, bx + 4 + pullBack, cy - ry, BROWN_DARK)
+        // Kaki: depan dan belakang, dua pasang, kuku gelap di bawah
+        drawRows(g, legRows(16, 20, 31, 44), ox - step, oy, s, EARTH_MID, EARTH_MID, BROWN_DARK)
+        drawRows(g, legRows(22, 25, 31, 44), ox + step, oy, s, EARTH_DARK, EARTH_DARK, BROWN_DARK)
+        drawRows(g, legRows(36, 40, 31, 44), ox + step, oy, s, EARTH_MID, EARTH_MID, BROWN_DARK)
+        drawRows(g, legRows(42, 45, 31, 44), ox - step, oy, s, EARTH_DARK, EARTH_DARK, BROWN_DARK)
+
+        // Badan: bahu depan tinggi, punggung menurun ke pinggul (bungkuk)
+        val body = listOf(
+            intArrayOf(12, 34, 44), intArrayOf(13, 32, 46), intArrayOf(14, 30, 47), intArrayOf(15, 27, 47),
+            intArrayOf(16, 24, 47), intArrayOf(17, 22, 46), intArrayOf(18, 19, 45), intArrayOf(19, 17, 44),
+            intArrayOf(20, 15, 43), intArrayOf(21, 14, 42), intArrayOf(22, 13, 41), intArrayOf(23, 12, 40),
+            intArrayOf(24, 12, 40), intArrayOf(25, 13, 40), intArrayOf(26, 14, 41), intArrayOf(27, 16, 42),
+            intArrayOf(28, 18, 42), intArrayOf(29, 20, 40), intArrayOf(30, 22, 38), intArrayOf(31, 23, 36)
+        )
+        drawRows(g, body, ox, oy, s, EARTH_LIGHT, EARTH_MID, EARTH_DARK)
+
+        // Duri bulu sepanjang punggung dan tengkuk
+        val bristles = listOf(intArrayOf(20, 17), intArrayOf(26, 15), intArrayOf(32, 13), intArrayOf(38, 12))
+        for (p in bristles) {
+            val bx = p[0]
+            val by = p[1]
+            g.triangle(px0(bx), py0(by), px0(bx + 2), py0(by) - (4 + tuskExtra / 2), px0(bx + 4), py0(by), BROWN_DARK)
         }
         if (giant) {
-            // Lempeng tulang di punggung (Babi Raksasa)
-            g.shadedRect(cx - 12 + pullBack, cy - ry + 2, 24, 7, WHITE, CREAM, EARTH_LIGHT)
+            // Lempeng tulang/zirah di punggung
+            g.shadedRect(px0(20), py0(14), (20 * s).toInt(), 3, WHITE, CREAM, EARTH_LIGHT)
         }
-        // Moncong
-        g.shadedRect(cx + rx - 3 + pullBack, cy + 1, 5, 5, BROWN_LIGHT, BROWN_MID, BROWN_DARK)
-        g.px(cx + rx + 1 + pullBack, cy + 3, OUTLINE)
-        // Taring gading (lebih besar pada varian raksasa)
-        val tuskLen = if (giant) 12 else 8
-        g.triangle(cx + rx - 4 + pullBack, cy + 4, cx + rx + tuskLen + pullBack, cy - 3, cx + rx + 2 + pullBack, cy + 7, CREAM)
-        g.px(cx + rx + tuskLen - 1 + pullBack, cy - 2, WHITE)
-        // Mata galak
-        g.rect(cx + rx - 2 + pullBack, cy - 2, 3, 3, BROWN_LIGHT)
-        g.px(cx + rx - 2 + pullBack, cy - 2, OUTLINE)
-        g.rect(cx + rx / 2 + pullBack, cy - 4, 3, 3, FIRE_LIGHT)
+
+        // Telinga runcing tegak ke belakang
+        g.triangle(px0(40), py0(14), px0(38), py0(10), px0(44), py0(14), BROWN_DARK)
+
+        // Kepala berat: moncong lebar menjorok, cuping hidung gelap
+        val snout = listOf(
+            intArrayOf(19, 46, 52), intArrayOf(20, 46, 54), intArrayOf(21, 46, 55), intArrayOf(22, 46, 54), intArrayOf(23, 46, 52)
+        )
+        drawRows(g, snout, ox, oy, s, BROWN_LIGHT, BROWN_MID, BROWN_DARK)
+        g.rect(px0(53), py0(20), 1, (2 * s).toInt().coerceAtLeast(1), OUTLINE)
+        g.rect(px0(53), py0(22), 1, (1 * s).toInt().coerceAtLeast(1), OUTLINE)
+
+        // Mata kecil tajam di bawah alis tebal
+        g.rect(px0(45), py0(16), 4, (1 * s).toInt().coerceAtLeast(1), BROWN_DARK)
+        g.rect(px0(46), py0(17), 2, (2 * s).toInt().coerceAtLeast(1), FIRE_LIGHT)
+
+        // Rahang bawah gelap dan dua taring melengkung ke atas
+        drawRows(g, listOf(intArrayOf(24, 44, 52)), ox, oy, s, BROWN_DARK, BROWN_DARK, BROWN_DARK)
+        g.triangle(px0(44), py0(25), px0(45), py0(19) - tuskExtra, px0(47), py0(25), CREAM)
+        g.triangle(px0(49), py0(25), px0(52), py0(18) - tuskExtra, px0(53), py0(25), WHITE)
+
+        // Ekor pendek melengkung dengan jumbai
+        val tail = listOf(intArrayOf(16, 9, 11), intArrayOf(17, 8, 11), intArrayOf(18, 8, 10), intArrayOf(19, 9, 12))
+        drawRows(g, tail, ox, oy, s, EARTH_LIGHT, EARTH_MID, EARTH_DARK)
+        g.px(px0(8), py0(15), CREAM)
 
         if (facing == Direction.LEFT) g.flipHorizontal()
         g.addOutline()
-        g.addGroundShadow(cx, cy + ry + 6, rx - 2, 4)
+        g.addGroundShadow(px0(32), py0(44), (20 * s).toInt(), 3)
         return g.toImageBitmap()
     }
 
