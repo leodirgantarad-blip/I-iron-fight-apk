@@ -99,6 +99,10 @@ internal object PixelMonsterSpritesLowMid {
     private fun legRows(x0: Int, x1: Int, yFrom: Int, yTo: Int): List<IntArray> =
         (yFrom..yTo).map { intArrayOf(it, x0, x1) }
 
+    /**
+     * Slime v3 (approved): kubah gel tanpa kaki, puddle di dasar, tetesan, kilau basah bertingkat.
+     * Aqua (highlight == WATER_HIGHLIGHT) punya riak biru muda. Tanpa ellipse/anti-alias/gradient.
+     */
     fun drawSlime(
         light: Int,
         mid: Int,
@@ -114,92 +118,67 @@ internal object PixelMonsterSpritesLowMid {
             EnemyAnimState.HIT -> 21
             else -> 24
         }
-        val (rx, ry, cy) = when (anim) {
-            EnemyAnimState.IDLE -> when (frame % 4) {
-                1 -> Triple(16, 12, 30)
-                2 -> Triple(15, 13, 29)
-                3 -> Triple(14, 14, 28)
-                else -> Triple(15, 13, 29)
+        // Tinggi kubah: berdenyut per frame, ATTACK menekan lalu melompat
+        val h = if (anim == EnemyAnimState.ATTACK) {
+            intArrayOf(13, 14, 15, 14)[minOf(frame, 3)]
+        } else {
+            intArrayOf(14, 15, 14, 15)[frame % 4]
+        }
+        val bottom = 36
+        val top = bottom - h
+
+        // Kubah: lebar per baris dari profil (atas sempit -> bawah lebar), tanpa kaki
+        val prof = intArrayOf(4, 6, 7, 8, 9, 10, 10, 11, 11, 12, 12, 13, 13, 13, 14, 14)
+        for (i in 0 until h) {
+            val k = kotlin.math.round(i.toFloat() * (prof.size - 1) / (h - 1)).toInt()
+            val half = prof[k]
+            val frac = i.toFloat() / h
+            val col = when {
+                frac < 0.35f -> light
+                frac < 0.75f -> mid
+                else -> dark
             }
-            EnemyAnimState.WALK -> when (frame % 4) {
-                1 -> Triple(13, 15, 23)
-                2 -> Triple(17, 11, 31)
-                else -> Triple(15, 13, 28)
-            }
-            EnemyAnimState.ATTACK -> when (frame) {
-                0 -> Triple(17, 11, 31)
-                1 -> Triple(18, 9, 33)
-                2 -> Triple(13, 15, 25)
-                else -> Triple(16, 12, 29)
-            }
-            EnemyAnimState.HIT -> Triple(17, 10, 32)
+            g.rect(cx - half, top + i, 2 * half, 1, col)
         }
 
-        // Tubuh gel: baris bertingkat. Atas sempit -> tengah lebar -> bawah sedikit melebar.
-        val top = cy - ry
-        val h = ry * 2
-        val rows = ArrayList<IntArray>()
-        for (r in 0 until h) {
-            val t = (r + 0.5f) / h
-            val f = when {
-                t < 0.25f -> 0.45f + 0.55f * (t / 0.25f)
-                t < 0.7f -> 1f
-                else -> 1f - 0.12f * ((t - 0.7f) / 0.3f)
-            }
-            val half = (rx * f + 0.5f).toInt().coerceAtLeast(2)
-            rows.add(intArrayOf(top + r, cx - half, cx + half))
+        // Puddle: dua baris lebar di dasar
+        g.rect(cx - 15, bottom - 1, 30, 1, dark)
+        g.rect(cx - 16, bottom, 32, 1, dark)
+
+        // Tetesan menggantung dari tepi bawah
+        for ((dx, ln) in listOf(-10 to 4, -3 to 2, 6 to 3, 12 to 2)) {
+            g.rect(cx + dx, bottom - 1, 2, ln, mid)
+            g.px(cx + dx, bottom - 1 + ln, mid)
         }
-        drawRows(g, rows, 0, 0, 1f, light, mid, dark)
 
         // Kilau basah bertingkat, kiri atas
-        g.rect(cx - rx + 4, top + 3, 3, 1, highlight)
-        g.rect(cx - rx + 3, top + 4, 2, 2, highlight)
-        g.px(cx - rx + 6, top + 5, highlight)
+        g.rect(cx - 6, top + 2, 4, 1, highlight)
+        g.rect(cx - 7, top + 3, 2, 2, highlight)
 
-        // Inti gelap di tengah bawah (air: inti terang)
-        g.rect(cx - 3, cy + 2, 6, 3, if (isWater) highlight else dark)
-
-        val bottom = cy + ry
+        // Inti (aqua: inti terang)
+        val cyc = top + h / 2 + 1
+        g.rect(cx - 2, cyc, 5, 2, if (isWater) highlight else dark)
         if (isWater) {
-            // Riak gelombang biru muda
-            g.rect(cx - rx + 5, cy - 1, 5, 1, highlight)
-            g.rect(cx + rx - 9, cy + 3, 4, 1, highlight)
-            g.rect(cx + 1, cy - 4, 3, 1, highlight)
-            // Tetesan encer
-            g.rect(cx + rx - 5, bottom - 1, 1, 3, highlight)
-        } else {
-            // Dua tetesan lendir menggantung dari tepi bawah
-            g.rect(cx + rx - 6, bottom - 2, 2, 4, mid)
-            g.rect(cx + rx - 6, bottom + 2, 2, 1, mid)
-            g.rect(cx - rx + 4, bottom - 2, 2, 3, mid)
-            g.rect(cx - rx + 4, bottom + 1, 2, 1, mid)
+            // riak aqua muda, bukan garis di wajah
+            g.rect(cx - 10, top + 9, 4, 1, highlight)
+            g.rect(cx + 7, top + 10, 3, 1, highlight)
         }
 
-        // Mata tegas (putih + pupil), HIT menyipit
-        val eyeY = cy - 1
-        if (anim == EnemyAnimState.HIT) {
-            g.line(cx - 6, eyeY - 1, cx - 3, eyeY + 1, OUTLINE)
-            g.line(cx - 6, eyeY + 1, cx - 3, eyeY - 1, OUTLINE)
-            g.line(cx + 3, eyeY - 1, cx + 6, eyeY + 1, OUTLINE)
-            g.line(cx + 3, eyeY + 1, cx + 6, eyeY - 1, OUTLINE)
-        } else {
-            val browCol = if (anim == EnemyAnimState.ATTACK && frame >= 1) FIRE_MID else OUTLINE
-            g.rect(cx - 6, eyeY - 2, 3, 1, browCol)
-            g.rect(cx + 3, eyeY - 2, 3, 1, browCol)
-            g.rect(cx - 6, eyeY - 1, 3, 3, WHITE)
-            g.rect(cx - 5, eyeY, 2, 2, OUTLINE)
-            g.rect(cx + 3, eyeY - 1, 3, 3, WHITE)
-            g.rect(cx + 4, eyeY, 2, 2, OUTLINE)
-        }
+        // Mata
+        val eyeY = top + 5
+        g.rect(cx - 6, eyeY, 3, 3, WHITE)
+        g.rect(cx - 5, eyeY + 1, 2, 2, OUTLINE)
+        g.rect(cx + 3, eyeY, 3, 3, WHITE)
+        g.rect(cx + 4, eyeY + 1, 2, 2, OUTLINE)
 
-        // Mulut kecil; saat menyerang terbuka dengan taring
-        val mouthY = eyeY + 4
+        // Mulut: kecil; ATTACK frame >= 2 terbuka dengan taring
+        val mY = eyeY + 5
         if (anim == EnemyAnimState.ATTACK && frame >= 2) {
-            g.rect(cx - 3, mouthY, 6, 2, CRIMSON_OPEN_MOUTH)
-            g.px(cx - 2, mouthY, WHITE)
-            g.px(cx + 1, mouthY, WHITE)
+            g.rect(cx - 3, mY, 6, 2, CRIMSON_OPEN_MOUTH)
+            g.px(cx - 2, mY, WHITE)
+            g.px(cx + 1, mY, WHITE)
         } else {
-            g.rect(cx - 2, mouthY, 4, 1, OUTLINE)
+            g.rect(cx - 2, mY, 4, 1, OUTLINE)
         }
 
         g.addOutline()
@@ -215,35 +194,29 @@ internal object PixelMonsterSpritesLowMid {
             else -> if (frame % 2 == 0) -2 else 2
         }
         val wingTipY = when (anim) {
-            EnemyAnimState.ATTACK -> if (frame <= 1) 8 else 29
+            EnemyAnimState.ATTACK -> if (frame <= 1) 8 else 29 // Spread high back on windup, snap down on strike
             else -> if (frame % 2 == 0) 12 else 26
         }
 
-        // Sayap membran + tulang sayap
+        // Bat Wings (3-tone shadow membrane + ribs)
         g.triangle(19, 20 + hoverY, 4, wingTipY, 6, wingTipY + 10, DARK_SHADOW)
         g.triangle(19, 21 + hoverY, 7, wingTipY + 2, 13, wingTipY + 8, DARK_MID)
         g.line(19, 20 + hoverY, 4, wingTipY, DARK_LIGHT)
-        g.line(19, 22 + hoverY, 8, wingTipY + 6, DARK_LIGHT)
         g.triangle(29, 20 + hoverY, 44, wingTipY, 42, wingTipY + 10, DARK_SHADOW)
         g.triangle(29, 21 + hoverY, 41, wingTipY + 2, 35, wingTipY + 8, DARK_MID)
         g.line(29, 20 + hoverY, 44, wingTipY, DARK_LIGHT)
-        g.line(29, 22 + hoverY, 40, wingTipY + 6, DARK_LIGHT)
 
-        // Badan: blok bertingkat
-        beveledBody(g, 19, 16 + hoverY, 10, 12, 2, DARK_LIGHT, DARK_MID, DARK_SHADOW)
-        g.rect(21, 26 + hoverY, 6, 3, DARK_SHADOW)
-        // Telinga runcing
+        // Torso & Head
+        g.shadedEllipse(24, 24 + hoverY, 7, 8, DARK_LIGHT, DARK_MID, DARK_SHADOW)
+        // Pointed ears
         g.triangle(18, 17 + hoverY, 16, 10 + hoverY, 21, 15 + hoverY, DARK_MID)
         g.triangle(30, 17 + hoverY, 32, 10 + hoverY, 27, 15 + hoverY, DARK_MID)
-        // Mata menyala, hidung, taring, cakar
+        // Glowing eyes & fangs
         val eyeCol = if (anim == EnemyAnimState.ATTACK && frame == 1) LIGHTNING_LIGHT else FIRE_LIGHT
         g.rect(20, 21 + hoverY, 2, 2, eyeCol)
         g.rect(26, 21 + hoverY, 2, 2, eyeCol)
-        g.rect(23, 24 + hoverY, 2, 1, DARK_SHADOW)
         g.rect(21, 26 + hoverY, 1, 3, WHITE)
         g.rect(26, 26 + hoverY, 1, 3, WHITE)
-        g.rect(18, 28 + hoverY, 1, 2, CREAM)
-        g.rect(29, 28 + hoverY, 1, 2, CREAM)
 
         if (facing == Direction.LEFT) g.flipHorizontal()
         g.addOutline()
@@ -485,82 +458,106 @@ internal object PixelMonsterSpritesLowMid {
         return g.toImageBitmap()
     }
 
+    // Babi v4 (approved): badan barel, bahu tinggi, moncong lebar tumpul, 4 kaki berkuku.
+    // Baris format: y, x0, x1 (dasar 64x48). Urutan atas -> bawah.
+    private val BOAR_BODY_ROWS: Array<IntArray> = arrayOf(
+        intArrayOf(13, 34, 42), intArrayOf(14, 30, 45), intArrayOf(15, 26, 47), intArrayOf(16, 22, 48),
+        intArrayOf(17, 18, 48), intArrayOf(18, 14, 47), intArrayOf(19, 12, 45), intArrayOf(20, 11, 43),
+        intArrayOf(21, 10, 42), intArrayOf(22, 10, 41), intArrayOf(23, 11, 41), intArrayOf(24, 12, 41),
+        intArrayOf(25, 14, 41), intArrayOf(26, 16, 41), intArrayOf(27, 18, 41), intArrayOf(28, 20, 41),
+        intArrayOf(29, 22, 40), intArrayOf(30, 24, 38)
+    )
+    private val BOAR_HEAD_ROWS: Array<IntArray> = arrayOf(
+        intArrayOf(17, 44, 54), intArrayOf(18, 44, 55), intArrayOf(19, 44, 56), intArrayOf(20, 44, 56),
+        intArrayOf(21, 44, 56), intArrayOf(22, 44, 55), intArrayOf(23, 44, 54), intArrayOf(24, 44, 53),
+        intArrayOf(25, 44, 52), intArrayOf(26, 44, 51)
+    )
+
     fun drawWildBoar(w: Int, h: Int, giant: Boolean, frame: Int, anim: EnemyAnimState, facing: Direction): ImageBitmap {
         val g = PixelGrid(w, h)
-        val step = if (anim == EnemyAnimState.WALK) (if (frame % 2 == 0) 3 else -3) else 0
-        val pullBack = if (anim == EnemyAnimState.ATTACK && frame <= 1) -4 else if (anim == EnemyAnimState.ATTACK) 5 else if (anim == EnemyAnimState.HIT) -3 else 0
-        // Varian raksasa: silhouet sama, diskalakan 1.2x dan ditambah zirah
-        val s = if (giant) 1.2f else 1f
-        val ox = ((w - 64 * s) / 2f).toInt() + pullBack
-        val oy = ((h - 48 * s) / 2f).toInt()
-        val tuskExtra = if (giant) 3 else 0
-        fun px0(x: Int): Int = (x * s).toInt() + ox
-        fun py0(y: Int): Int = (y * s).toInt() + oy
-
-        // Kaki: depan dan belakang, dua pasang, kuku gelap di bawah
-        drawRows(g, legRows(16, 20, 31, 44), ox - step, oy, s, EARTH_MID, EARTH_MID, BROWN_DARK)
-        drawRows(g, legRows(22, 25, 31, 44), ox + step, oy, s, EARTH_DARK, EARTH_DARK, BROWN_DARK)
-        drawRows(g, legRows(36, 40, 31, 44), ox + step, oy, s, EARTH_MID, EARTH_MID, BROWN_DARK)
-        drawRows(g, legRows(42, 45, 31, 44), ox - step, oy, s, EARTH_DARK, EARTH_DARK, BROWN_DARK)
-
-        // Badan: bahu depan tinggi, punggung menurun ke pinggul (bungkuk)
-        val body = listOf(
-            intArrayOf(12, 34, 44), intArrayOf(13, 32, 46), intArrayOf(14, 30, 47), intArrayOf(15, 27, 47),
-            intArrayOf(16, 24, 47), intArrayOf(17, 22, 46), intArrayOf(18, 19, 45), intArrayOf(19, 17, 44),
-            intArrayOf(20, 15, 43), intArrayOf(21, 14, 42), intArrayOf(22, 13, 41), intArrayOf(23, 12, 40),
-            intArrayOf(24, 12, 40), intArrayOf(25, 13, 40), intArrayOf(26, 14, 41), intArrayOf(27, 16, 42),
-            intArrayOf(28, 18, 42), intArrayOf(29, 20, 40), intArrayOf(30, 22, 38), intArrayOf(31, 23, 36)
-        )
-        drawRows(g, body, ox, oy, s, EARTH_LIGHT, EARTH_MID, EARTH_DARK)
-
-        // Duri bulu sepanjang punggung dan tengkuk
-        val bristles = listOf(intArrayOf(20, 17), intArrayOf(26, 15), intArrayOf(32, 13), intArrayOf(38, 12))
-        for (p in bristles) {
-            val bx = p[0]
-            val by = p[1]
-            g.triangle(px0(bx), py0(by), px0(bx + 2), py0(by) - (4 + tuskExtra / 2), px0(bx + 4), py0(by), BROWN_DARK)
+        val s = if (giant) 1.2f else 1.0f
+        // WALK: kaki bergantian. ATTACK: tarik lalu hantam. HIT: mundur singkat.
+        val step = if (anim == EnemyAnimState.WALK) (if (frame % 2 == 0) 2 else -2) else 0
+        val pull = when (anim) {
+            EnemyAnimState.ATTACK -> if (frame <= 1) -4 else 4
+            EnemyAnimState.HIT -> -3
+            else -> 0
         }
+        val ox = ((w - 64f * s) / 2f).toInt() + pull
+        val oy = ((h - 48f * s) / 2f).toInt()
+        fun sx(x: Int): Int = (x * s).toInt() + ox
+        fun sy(y: Int): Int = (y * s).toInt() + oy
+        fun rectB(x0: Int, y0: Int, x1: Int, y1: Int, c: Int) {
+            g.rect(sx(x0), sy(y0), maxOf(1, sx(x1) - sx(x0)), maxOf(1, sy(y1) - sy(y0)), c)
+        }
+        fun rowsB(rs: Array<IntArray>, cl: Int, cm: Int, cd: Int) {
+            val n = rs.size
+            for ((i, r) in rs.withIndex()) {
+                val c = when {
+                    3 * i < n -> cl
+                    3 * i < 2 * n -> cm
+                    else -> cd
+                }
+                rectB(r[1], r[0], r[2], r[0] + 1, c)
+            }
+        }
+        fun legB(x0: Int, x1: Int, dx: Int, far: Boolean) {
+            val c = if (far) EARTH_DARK else EARTH_MID
+            for (y in 29 until 39) {
+                val inset = maxOf(0, (y - 29) / 4) // meruncing ke arah kuku
+                rectB(x0 + inset + dx, y, x1 - inset + dx, y + 1, c)
+            }
+            rectB(x0 + dx, 39, x1 + dx, 41, BROWN_DARK) // kuku
+        }
+
+        legB(14, 20, -step, true)
+        legB(23, 29, step, false)
+        legB(33, 39, step, true)
+        legB(41, 47, -step, false)
+
+        rowsB(BOAR_BODY_ROWS, EARTH_LIGHT, EARTH_MID, EARTH_DARK)
+        rowsB(BOAR_HEAD_ROWS, EARTH_LIGHT, EARTH_MID, EARTH_DARK)
+
+        // Moncong lebar tumpul: kolom depan rata, dua lubang hidung
+        rectB(53, 19, 56, 25, BROWN_MID)
+        g.px(sx(54), sy(21), OUTLINE)
+        g.px(sx(55), sy(21), OUTLINE)
+        g.px(sx(54), sy(22), OUTLINE)
+        g.px(sx(55), sy(22), OUTLINE)
+        // Garis rahang
+        rectB(44, 25, 52, 26, BROWN_DARK)
+
+        // Duri punggung (bungkuk)
+        for ((bx, by) in listOf(18 to 16, 24 to 14, 30 to 13, 36 to 12)) {
+            g.triangle(sx(bx), sy(by), sx(bx + 2), sy(by) - (4 * s).toInt(), sx(bx + 4), sy(by), BROWN_DARK)
+        }
+
+        // Telinga
+        g.triangle(sx(37), sy(13), sx(40), sy(8), sx(42), sy(14), BROWN_DARK)
+
+        // Alis + mata
+        rectB(44, 16, 48, 17, BROWN_DARK)
+        rectB(45, 17, 47, 19, FIRE_LIGHT)
+
+        // Dua taring melengkung dari garis rahang
+        g.triangle(sx(46), sy(25), sx(47), sy(20), sx(49), sy(25), CREAM)
+        g.triangle(sx(51), sy(25), sx(53), sy(21), sx(54), sy(25), WHITE)
+
+        // Varian giant: lempeng tulang bertingkat di punggung
         if (giant) {
-            // Lempeng tulang/zirah di punggung
-            g.shadedRect(px0(20), py0(14), (20 * s).toInt(), 3, WHITE, CREAM, EARTH_LIGHT)
+            for (bx in listOf(22, 28, 34)) rectB(bx, 15, bx + 4, 17, CREAM)
         }
 
-        // Telinga runcing tegak ke belakang
-        g.triangle(px0(40), py0(14), px0(38), py0(10), px0(44), py0(14), BROWN_DARK)
-
-        // Kepala berat: moncong lebar menjorok, cuping hidung gelap
-        val snout = listOf(
-            intArrayOf(19, 46, 52), intArrayOf(20, 46, 54), intArrayOf(21, 46, 55), intArrayOf(22, 46, 54), intArrayOf(23, 46, 52)
-        )
-        drawRows(g, snout, ox, oy, s, BROWN_LIGHT, BROWN_MID, BROWN_DARK)
-        g.rect(px0(53), py0(20), 1, (2 * s).toInt().coerceAtLeast(1), OUTLINE)
-        g.rect(px0(53), py0(22), 1, (1 * s).toInt().coerceAtLeast(1), OUTLINE)
-
-        // Mata kecil tajam di bawah alis tebal
-        g.rect(px0(45), py0(16), 4, (1 * s).toInt().coerceAtLeast(1), BROWN_DARK)
-        g.rect(px0(46), py0(17), 2, (2 * s).toInt().coerceAtLeast(1), FIRE_LIGHT)
-
-        // Rahang bawah gelap dan dua taring melengkung ke atas
-        drawRows(g, listOf(intArrayOf(24, 44, 52)), ox, oy, s, BROWN_DARK, BROWN_DARK, BROWN_DARK)
-        g.triangle(px0(44), py0(25), px0(45), py0(19) - tuskExtra, px0(47), py0(25), CREAM)
-        g.triangle(px0(49), py0(25), px0(52), py0(18) - tuskExtra, px0(53), py0(25), WHITE)
-
-        // Ekor pendek melengkung dengan jumbai
-        val tail = listOf(intArrayOf(16, 9, 11), intArrayOf(17, 8, 11), intArrayOf(18, 8, 10), intArrayOf(19, 9, 12))
-        drawRows(g, tail, ox, oy, s, EARTH_LIGHT, EARTH_MID, EARTH_DARK)
-        g.px(px0(8), py0(15), CREAM)
+        // Ekor dengan jambul
+        rectB(8, 20, 10, 22, EARTH_DARK)
+        g.px(sx(7), sy(19), CREAM)
 
         if (facing == Direction.LEFT) g.flipHorizontal()
         g.addOutline()
-        g.addGroundShadow(px0(32), py0(44), (20 * s).toInt(), 3)
+        g.addGroundShadow(sx(32), sy(44), (20 * s).toInt(), 3)
         return g.toImageBitmap()
     }
 
-    /**
-     * R1-Inspired Heavy Brutal Orc Warrior (80x80):
-     * Hulking muscular silhouette, twin spiked pauldrons with yellow/magenta straps,
-     * iron-studded leather harness, and massive jagged war-club with full anticipation & slam frames.
-     */
     fun drawOrcWarrior(frame: Int, anim: EnemyAnimState, facing: Direction): ImageBitmap {
         val g = PixelGrid(80, 80)
         val bob = when (anim) {
