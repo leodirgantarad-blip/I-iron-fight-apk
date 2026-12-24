@@ -469,7 +469,7 @@ internal object PixelMonsterSpritesHighBoss {
                         t < 0.12 -> ANCIENT_WHITE
                         t < 0.4 -> if (kotlin.math.abs(dy) <= half - 1) ANCIENT_LIGHTNING_LIGHT else ANCIENT_BLUE_LIGHT
                         t < 0.75 -> if (kotlin.math.abs(dy) <= half - 1) ANCIENT_BLUE_LIGHT else ANCIENT_BLUE_MID
-                        else -> if (Math.floorMod(i + dy, 3) == 0) ANCIENT_WATER_HI else ANCIENT_BLUE_MID
+                        else -> if (Math.floorMod(i + dy, 3) == 0) ANCIENT_WATER_HIGHLIGHT else ANCIENT_BLUE_MID
                     }
                     putCell(out, w, h, x, y, col)
                 }
@@ -477,7 +477,7 @@ internal object PixelMonsterSpritesHighBoss {
         }
         // bara terlepas dari lidah
         for ((ex, ey) in listOf(-26 to -6, -30 to 6, -23 to 12)) {
-            putCell(out, w, h, mx + ex, my + ey, ANCIENT_WATER_HI)
+            putCell(out, w, h, mx + ex, my + ey, ANCIENT_WATER_HIGHLIGHT)
         }
     }
 
