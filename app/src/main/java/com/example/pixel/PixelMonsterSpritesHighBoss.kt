@@ -53,31 +53,27 @@ internal object PixelMonsterSpritesHighBoss {
         val h = 64
         val attackPose = anim == EnemyAnimState.ATTACK && frame >= 2
         val base = decodeRle(if (attackPose) SPIDER_RLE_ATK else SPIDER_RLE_IDLE, SPIDER_PAL, w, h)
+        // Seluruh sprite digeser sebagai satu bitmap utuh: tidak ada baris/kaki yang dipotong.
         val dx = when (anim) {
-            EnemyAnimState.ATTACK -> if (frame < 2) -2 else 4
-            EnemyAnimState.HIT -> if (frame % 2 == 0) -3 else 2
+            EnemyAnimState.ATTACK -> seqAt(SPIDER_LUNGE, frame)
+            EnemyAnimState.HIT -> seqAt(HIT_SHAKE, frame)
             else -> 0
         }
         val dy = when (anim) {
-            EnemyAnimState.IDLE, EnemyAnimState.WALK -> if (frame % 2 == 1) -1 else 0
-            EnemyAnimState.HIT -> -1
+            EnemyAnimState.IDLE, EnemyAnimState.WALK -> bobAt(frame)
             else -> 0
         }
-        val step = if (anim == EnemyAnimState.WALK) 2 else 1
-        val twitch = if (frame % 2 == 0) step else -step
         val cells = IntArray(w * h)
         for (y in 0 until h) {
             for (x in 0 until w) {
                 val c = base[y * w + x]
-                if (c == 0) continue
-                // kaki (baris bawah): kiri dan kanan bergetar berlawanan arah
-                val legShift = if (y >= 40) (if (x < 32) twitch else -twitch) else 0
-                putCell(cells, w, h, x + dx + legShift, y + dy, c)
+                if (c != 0) putCell(cells, w, h, x + dx, y + dy, c)
             }
         }
-        // tetes racun dari taring
+        // tetes racun dari taring: muncul, jatuh 2 px, lalu hilang (overlay saja)
         if (anim == EnemyAnimState.IDLE || anim == EnemyAnimState.ATTACK) {
-            putCell(cells, w, h, 42 + dx, 33 + dy + (frame % 2), SPIDER_MINT_HIGHLIGHT)
+            val drip = frame % 4
+            if (drip < 3) putCellIfEmpty(cells, w, h, 42 + dx, 34 + dy + drip, SPIDER_MINT_HIGHLIGHT)
         }
         // taring hijau menyala saat serangan
         if (attackPose) {
@@ -108,25 +104,22 @@ internal object PixelMonsterSpritesHighBoss {
         val h = 64
         val pounce = anim == EnemyAnimState.ATTACK && frame >= 2
         val base = decodeRle(if (pounce) TIGER_RLE_ATK else TIGER_RLE_IDLE, TIGER_PAL, w, h)
+        // Seluruh sprite digeser sebagai satu bitmap utuh (tanpa pemotongan baris).
         val dx = when (anim) {
-            EnemyAnimState.ATTACK -> if (frame < 2) -2 else 6
-            EnemyAnimState.WALK -> if (frame % 2 == 0) 1 else -1
-            EnemyAnimState.HIT -> if (frame % 2 == 0) -3 else 2
+            EnemyAnimState.ATTACK -> seqAt(TIGER_POUNCE, frame)
+            EnemyAnimState.WALK -> seqAt(SWAY_CYCLE, frame)
+            EnemyAnimState.HIT -> seqAt(HIT_SHAKE, frame)
             else -> 0
         }
         val dy = when (anim) {
-            EnemyAnimState.IDLE -> if (frame % 2 == 1) -1 else 0
-            EnemyAnimState.WALK -> if (frame % 2 == 1) -2 else 0
-            EnemyAnimState.HIT -> -1
+            EnemyAnimState.IDLE, EnemyAnimState.WALK -> bobAt(frame)
             else -> 0
         }
         val cells = IntArray(w * h)
         for (y in 0 until h) {
-            // napas: badan atas (y 14..34) naik-turun saat IDLE frame ganjil
-            val breath = if (anim == EnemyAnimState.IDLE && frame % 2 == 1 && y in 14..34) -1 else 0
             for (x in 0 until w) {
                 val c = base[y * w + x]
-                if (c != 0) putCell(cells, w, h, x + dx, y + dy + breath, c)
+                if (c != 0) putCell(cells, w, h, x + dx, y + dy, c)
             }
         }
         return toBitmap(cells, w, h, facing == Direction.LEFT)
@@ -153,25 +146,27 @@ internal object PixelMonsterSpritesHighBoss {
         val swing = anim == EnemyAnimState.ATTACK && frame >= 2
         val base = decodeRle(if (swing) MAGE_RLE_ATK else MAGE_RLE_IDLE, MAGE_PAL, w, h)
         val dx = when (anim) {
-            EnemyAnimState.ATTACK -> if (frame < 2) -1 else 3
-            EnemyAnimState.HIT -> if (frame % 2 == 0) -3 else 2
+            EnemyAnimState.ATTACK -> seqAt(MAGE_SWING, frame)
+            EnemyAnimState.HIT -> seqAt(HIT_SHAKE, frame)
             else -> 0
         }
         val dy = when (anim) {
-            EnemyAnimState.IDLE -> if (frame % 2 == 1) -1 else 0
-            EnemyAnimState.WALK -> if (frame % 2 == 1) -2 else 0
-            EnemyAnimState.HIT -> -1
+            EnemyAnimState.IDLE, EnemyAnimState.WALK -> bobAt(frame)
             else -> 0
         }
-        val sway = if (frame % 2 == 0) 1 else -1
+        // Seluruh sprite digeser utuh; jubah tidak lagi dipotong per baris.
         val cells = IntArray(w * h)
         for (y in 0 until h) {
-            // tudung (atas) dan hem jubah (bawah) bergoyang berlawanan
-            val s = if (y <= 26) sway else if (y >= 60) -sway else 0
             for (x in 0 until w) {
                 val c = base[y * w + x]
-                if (c != 0) putCell(cells, w, h, x + dx + s, y + dy, c)
+                if (c != 0) putCell(cells, w, h, x + dx, y + dy, c)
             }
+        }
+        // asap tipis dari jubah: piksel ungu yang naik lalu hilang (hanya di area kosong)
+        if (anim == EnemyAnimState.IDLE) {
+            val rise = frame % 4
+            putCellIfEmpty(cells, w, h, 10 + dx, 74 - rise, MAGE_DARK_LIGHT)
+            putCellIfEmpty(cells, w, h, 52 + dx, 72 - rise, MAGE_DARK_LIGHT)
         }
         // kristal staf berdenyut
         if (frame % 2 == 0 || swing) {
@@ -375,27 +370,26 @@ internal object PixelMonsterSpritesHighBoss {
         facing: Direction
     ): ImageBitmap {
         if (w == 192 && h == 144) return drawNagaKunoSprite(frame, anim, facing)
+        if (w != 144 || h != 112) return drawNagaKunoSprite(frame, anim, facing)
         val base = decodeRle(NAGA_RLE, NAGA_PAL, w, h)
+        // Seluruh sprite digeser sebagai satu bitmap utuh: leher, sayap, dan badan tidak pernah dipotong.
         val bob = when (anim) {
-            EnemyAnimState.IDLE -> if (frame % 2 == 1) -1 else 0
-            EnemyAnimState.WALK -> if (frame % 2 == 1) -2 else 0
-            EnemyAnimState.HIT -> -1
+            EnemyAnimState.IDLE, EnemyAnimState.WALK -> bobAt(frame)
             else -> 0
         }
         val dx = when (anim) {
-            EnemyAnimState.ATTACK -> if (frame < 2) 2 else -3
-            EnemyAnimState.HIT -> if (frame % 2 == 0) 3 else 1
+            EnemyAnimState.ATTACK -> seqAt(LUNGE_FORWARD, frame)
+            EnemyAnimState.HIT -> seqAt(HIT_SHAKE, frame)
             else -> 0
         }
-        val flap = if ((anim == EnemyAnimState.IDLE || anim == EnemyAnimState.WALK) && frame % 2 == 1) -1 else 0
         val cells = IntArray(w * h)
         for (y in 0 until h) {
-            val rowFlap = if (y <= 40) flap else 0
             for (x in 0 until w) {
                 val c = base[y * w + x]
-                if (c != 0) putCell(cells, w, h, x + dx, y + bob + rowFlap, c)
+                if (c != 0) putCell(cells, w, h, x + dx, y + bob, c)
             }
         }
+        // kilap api di mulut: hanya mewarnai satu piksel berkedip, posisi tetap
         if (anim == EnemyAnimState.IDLE && frame % 2 == 0) {
             putCell(cells, w, h, 33, 52 + bob, NAGA_FIRE_LIGHT)
         }
@@ -425,24 +419,21 @@ internal object PixelMonsterSpritesHighBoss {
         val w = 192
         val h = 144
         val base = decodeRle(ANCIENT_RLE, ANCIENT_PAL, w, h)
+        // Seluruh sprite digeser utuh: tidak ada baris leher/sayap yang digeser terpisah.
         val bob = when (anim) {
-            EnemyAnimState.IDLE -> if (frame % 2 == 1) -1 else 0
-            EnemyAnimState.WALK -> if (frame % 2 == 1) -2 else 0
-            EnemyAnimState.HIT -> -1
+            EnemyAnimState.IDLE, EnemyAnimState.WALK -> bobAt(frame)
             else -> 0
         }
         val dx = when (anim) {
-            EnemyAnimState.ATTACK -> if (frame < 2) 2 else -3
-            EnemyAnimState.HIT -> if (frame % 2 == 0) 3 else 1
+            EnemyAnimState.ATTACK -> seqAt(LUNGE_FORWARD, frame)
+            EnemyAnimState.HIT -> seqAt(HIT_SHAKE, frame)
             else -> 0
         }
-        val flap = if ((anim == EnemyAnimState.IDLE || anim == EnemyAnimState.WALK) && frame % 2 == 1) -1 else 0
         val cells = IntArray(w * h)
         for (y in 0 until h) {
-            val rowFlap = if (y <= 56) flap else 0
             for (x in 0 until w) {
                 val c = base[y * w + x]
-                if (c != 0) putCell(cells, w, h, x + dx, y + bob + rowFlap, c)
+                if (c != 0) putCell(cells, w, h, x + dx, y + bob, c)
             }
         }
         if (anim == EnemyAnimState.ATTACK && frame >= 2) {
@@ -478,7 +469,7 @@ internal object PixelMonsterSpritesHighBoss {
                         t < 0.12 -> ANCIENT_WHITE
                         t < 0.4 -> if (kotlin.math.abs(dy) <= half - 1) ANCIENT_LIGHTNING_LIGHT else ANCIENT_BLUE_LIGHT
                         t < 0.75 -> if (kotlin.math.abs(dy) <= half - 1) ANCIENT_BLUE_LIGHT else ANCIENT_BLUE_MID
-                        else -> if (Math.floorMod(i + dy, 3) == 0) ANCIENT_WATER_HIGHLIGHT else ANCIENT_BLUE_MID
+                        else -> if (Math.floorMod(i + dy, 3) == 0) ANCIENT_WATER_HI else ANCIENT_BLUE_MID
                     }
                     putCell(out, w, h, x, y, col)
                 }
@@ -486,7 +477,7 @@ internal object PixelMonsterSpritesHighBoss {
         }
         // bara terlepas dari lidah
         for ((ex, ey) in listOf(-26 to -6, -30 to 6, -23 to 12)) {
-            putCell(out, w, h, mx + ex, my + ey, ANCIENT_WATER_HIGHLIGHT)
+            putCell(out, w, h, mx + ex, my + ey, ANCIENT_WATER_HI)
         }
     }
 
@@ -514,6 +505,28 @@ internal object PixelMonsterSpritesHighBoss {
     private const val LAP_WHITE = 0xFFFFFFFF.toInt()
 
     // ---------- decoder + helper overlay (tanpa anti-alias) ----------
+
+    // Pola gerak: seluruh sprite digeser sebagai satu bitmap utuh (maks 1 px per frame).
+    // Base RLE tidak pernah dipotong per baris; hanya translasi dan overlay piksel.
+    private val BOB_CYCLE = intArrayOf(0, -1, 0, 1)
+    private val SWAY_CYCLE = intArrayOf(0, 1, 0, -1)
+    private val HIT_SHAKE = intArrayOf(0, -1, -2, -3, -2, -1, 0, 0)
+    private val LUNGE_FORWARD = intArrayOf(0, 1, 2, 1, 0, -1, -2, -3, -2, -1, 0)
+    private val SPIDER_LUNGE = intArrayOf(0, -1, -2, -1, 0, 1, 2, 3, 4, 3, 2, 1, 0)
+    private val TIGER_POUNCE = intArrayOf(0, -1, -2, -1, 0, 2, 4, 6, 5, 3, 1, 0)
+    private val MAGE_SWING = intArrayOf(0, -1, -1, 0, 1, 2, 3, 3, 2, 1, 0)
+    private val GAL_LUNGE = intArrayOf(0, -1, -2, -3, -2, 0, 2, 4, 6, 8, 9, 7, 4, 2, 0)
+
+    /** Offset bob halus 0 -> 1 -> 0 -> -1 -> 0 (maks 1 px). */
+    private fun bobAt(frame: Int): Int = BOB_CYCLE[Math.floorMod(frame, BOB_CYCLE.size)]
+
+    /** Offset dari daftar bertahap; frame di luar daftar memakai nilai terakhir. */
+    private fun seqAt(seq: IntArray, frame: Int): Int = seq[frame.coerceIn(0, seq.lastIndex)]
+
+    /** Overlay yang hanya mengisi piksel kosong, supaya base RLE tidak tertimpa. */
+    private fun putCellIfEmpty(out: IntArray, w: Int, h: Int, x: Int, y: Int, c: Int) {
+        if (x in 0 until w && y in 0 until h && out[y * w + x] == 0) out[y * w + x] = c
+    }
 
     private fun decodeRle(data: String, pal: IntArray, w: Int, h: Int): IntArray {
         val out = IntArray(w * h)
@@ -592,14 +605,14 @@ internal object PixelMonsterSpritesHighBoss {
             when (p) { 1 -> GAL_RLE_P1; 2 -> GAL_RLE_P2; else -> GAL_RLE_P3 },
             GAL_PAL, w, h
         )
+        // Seluruh sprite digeser utuh; badan dan armor tidak pernah dipotong per baris.
         val dx = when (anim) {
-            EnemyAnimState.ATTACK -> if (frame <= 1) -3 else if (frame == 2) 9 else 4
-            EnemyAnimState.HIT -> if (frame % 2 == 0) -4 else 2
+            EnemyAnimState.ATTACK -> seqAt(GAL_LUNGE, frame)
+            EnemyAnimState.HIT -> seqAt(HIT_SHAKE, frame)
             else -> 0
         }
         val dy = when (anim) {
-            EnemyAnimState.IDLE -> if (frame % 2 == 1) -2 else 0
-            EnemyAnimState.WALK -> if (frame % 2 == 1) -3 else 0
+            EnemyAnimState.IDLE, EnemyAnimState.WALK -> bobAt(frame)
             else -> 0
         }
         val cells = IntArray(w * h)
