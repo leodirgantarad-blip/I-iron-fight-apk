@@ -627,7 +627,7 @@ fun CharacterCreationScreen(
                                     }
                                 }
                                 PixelButton(
-                                    text = if (isId) "Ubah Lebih Detail di Ped (Kustom)" else "Customize Further in Ped",
+                                    text = if (isId) "Ped (Kustom)" else "Customize Ped",
                                     onClick = { creationMode = CreationMode.PED_CUSTOM },
                                     modifier = Modifier.fillMaxWidth(),
                                     testTagName = "cc_tweak_in_ped"
