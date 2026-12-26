@@ -436,7 +436,6 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             prevState.viewportWorldH
         )
         val ready = baseState.copy(
-            stats = stats,
             hp = stats.maxHp,
             mp = stats.maxMp,
             sta = stats.maxSta,
@@ -549,7 +548,6 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             )
             val computedStats = loaded.computeStats()
         val loadedWithStats = loaded.copy(
-            stats = computedStats,
             hp = loaded.hp.coerceAtMost(computedStats.maxHp),
             mp = loaded.mp.coerceAtMost(computedStats.maxMp),
             sta = loaded.sta.coerceAtMost(computedStats.maxSta)
