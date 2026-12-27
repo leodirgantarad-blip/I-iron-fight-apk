@@ -10,6 +10,9 @@ import com.example.data.GameRepository
 import com.example.data.IronFightDatabase
 import com.example.model.*
 import com.example.network.LanCoopManager
+import com.example.network.EnemyKilledEvent
+import com.example.network.EnemyAttackEvent
+import com.example.network.EnemySnapItem
 import com.example.ui.theme.*
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
@@ -172,6 +175,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     val audio = RetroAudioManager(application)
     val lan = LanCoopManager()
 
+    private val lanActive: Boolean get() = lan.status.value.isActive
+    private val lanIsHost: Boolean get() = lanActive && lan.status.value.isHost
+    private val lanIsClient: Boolean get() = lanActive && !lan.status.value.isHost
+
     private val _uiState = MutableStateFlow(GameUiState())
     val uiState: StateFlow<GameUiState> = _uiState.asStateFlow()
 
@@ -209,7 +216,93 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             }
         }
         audio.startBgm()
-    }
+    
+        viewModelScope.launch {
+            lan.enemySnapshots.collect { snap ->
+                if (!lanIsClient) return@collect
+                val st = _uiState.value
+                if (snap.zoneId != st.currentZone.id) return@collect
+                val converted = snap.items.mapNotNull { item ->
+                    val spec = GameCatalog.monsters[item.specId] ?: return@mapNotNull null
+                    ActiveEnemy(
+                        uid = item.uid, spec = spec,
+                        x = item.x, y = item.y,
+                        spawnX = item.x, spawnY = item.y,
+                        hp = item.hp, maxHp = item.maxHp,
+                        facing = Direction.entries.firstOrNull { it.name == item.facing } ?: Direction.DOWN,
+                        aiState = EnemyAnimState.entries.firstOrNull { it.name == item.aiState } ?: EnemyAnimState.IDLE,
+                        isDead = item.isDead,
+                        respawnTimer = item.respawnTimer,
+                        hurtFlash = item.hurtFlash
+                    )
+                }
+                _uiState.update { it.copy(enemies = converted) }
+            }
+        }
+        viewModelScope.launch {
+            lan.enemyAttackEvents.collect { ev ->
+                if (!lanIsHost) return@collect
+                _uiState.update { st ->
+                    val idx = st.enemies.indexOfFirst { it.uid == ev.targetUid }
+                    if (idx == -1) return@update st
+                    val en = st.enemies[idx]
+                    if (en.isDead) return@update st
+                    val newEnemies = st.enemies.toMutableList()
+                    val rem = (en.hp - ev.damage).coerceAtLeast(0)
+                    if (rem == 0) {
+                        newEnemies[idx] = en.copy(
+                            hp = 0, isDead = true,
+                            respawnTimer = if (en.spec.isBoss) 35f else 12f,
+                            animState = EnemyAnimState.HIT,
+                            hurtFlash = 0.2f,
+                            telegraphTimer = 0f, attackSwingTimer = 0f
+                        )
+                        val lf = mutableListOf<com.example.model.FloatingText>()
+                        val rw = handleEnemyDefeated(
+                            en.spec, st.inventory, st.quests, lf, en.x, en.y, st.settings.language,
+                            if (st.currentZone == ZoneId.ENDLESS_DUNGEON) st.currentDungeonFloor else 0
+                        )
+                        lan.sendEnemyKilled(en.uid, ev.fromPeerId, rw.first, rw.second)
+                        st.copy(enemies = newEnemies, floats = (st.floats + lf).takeLast(64))
+                    } else {
+                        newEnemies[idx] = en.copy(
+                            hp = rem, hurtFlash = 0.2f,
+                            basePhase = computeBossPhase(en.spec, rem, en.maxHp, en.bossPhase),
+                            animState = if (en.telegraphTimer > 0f) EnemyAnimState.ATTACK else EnemyAnimState.HIT
+                        )
+                        st.copy(enemies = newEnemies)
+                    }
+                }
+            }
+        }
+        viewModelScope.launch {
+            lan.enemyKilledEvents.collect { ev ->
+                if (!lanIsClient) return@collect
+                if (ev.killerPeerId == lan.localPeerId) {
+                    _uiState.update { it.copy(xp = it.xp + ev.xp, gold = it.gold + ev.gold) }
+                }
+            }
+        }
+        viewModelScope.launch {
+            while (true) {
+                delay(100)
+                if (lanIsHost) {
+                    val st = _uiState.value
+                    val items = st.enemies.map { en ->
+                        EnemySnapItem(
+                            uid = en.uid, specId = en.spec.id,
+                            x = en.x, y = en.y,
+                            hp = en.hp, maxHp = en.maxHp,
+                            facing = en.facing.name, aiState = en.aiState.name,
+                            isDead = en.isDead, respawnTimer = en.respawnTimer,
+                            hurtFlash = en.hurtFlash
+                        )
+                    }
+                    lan.sendEnemySnapshot(st.currentZone.id, items)
+                }
+            }
+        }
+        }
 
     fun setJoystickVector(dx: Float, dy: Float) {
         joyX = dx.coerceIn(-1f, 1f)
@@ -823,7 +916,12 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                     if (hypot(nx - en.x, ny - en.y) <= hitR) {
                         val crit = Random.nextFloat() < stats.critChance
                         val dmg = if (crit) (proj.damage * 1.6f).toInt() else proj.damage
-                        val rem = (en.hp - dmg).coerceAtLeast(0)
+                                                if (lanIsClient) {
+                            lan.sendEnemyAttack(en.uid, dmg)
+                            hit = true
+                            break
+                        }
+val rem = (en.hp - dmg).coerceAtLeast(0)
                         val impactType = when (proj.element) {
                             ElementType.FIRE -> "fire_burst"
                             ElementType.WATER -> "water_burst"
@@ -1242,6 +1340,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                     if (hypot(en.x - hitX, en.y - hitY) <= range) {
                         val crit = Random.nextFloat() < stats.critChance
                         val dmg = ((stats.atk * 1.15f) * (if (crit) 1.6f else 1f)).toInt()
+            if (lanIsClient) {
+                lan.sendEnemyAttack(en.uid, dmg)
+                continue
+            }
                         val rem = (en.hp - dmg).coerceAtLeast(0)
                         audio.playSfx(SfxType.HIT)
                         audio.vibrate(25L)
@@ -1383,7 +1485,11 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                         val en = enemies[i]
                         if (en.isDead) continue
                         if (hypot(en.x - s.playerX, en.y - s.playerY) <= 135f) {
-                            val rem = (en.hp - dmg).coerceAtLeast(0)
+                                                        if (lanIsClient) {
+                                lan.sendEnemyAttack(en.uid, dmg)
+                                continue
+                            }
+val rem = (en.hp - dmg).coerceAtLeast(0)
                             particles.addAll(ParticleEmitter.emitHitImpact(skill.element, en.x, en.y, true, s.settings.effectQuality))
                             floats.add(FloatingText(UUID.randomUUID().toString(), "$dmg!", en.x, en.y - 26f, skill.element.light))
                             if (skill.id == "bd_pilfer_strike") {
@@ -2234,6 +2340,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private fun spawnZoneEnemies(zoneId: ZoneId): List<ActiveEnemy> {
+        if (lanIsClient) return emptyList()
         val map = GameCatalog.zones[zoneId] ?: return emptyList()
         return map.monsterSpawns.mapIndexedNotNull { idx, (monsterId, tx, ty) ->
             val spec = GameCatalog.monsterMap[monsterId] ?: return@mapIndexedNotNull null
@@ -2253,6 +2360,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private fun spawnEndlessDungeonEnemies(floor: Int): List<ActiveEnemy> {
+        if (lanIsClient) return emptyList()
         val f = floor.coerceAtLeast(1)
         val ids = EndlessDungeonHelper.pickFloorMonsterIds(f)
         val coords = EndlessDungeonHelper.floorSpawnCoords
