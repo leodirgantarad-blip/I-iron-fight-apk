@@ -221,8 +221,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             lan.enemySnapshots.collect { snap ->
                 if (!lanIsClient) return@collect
                 val st = _uiState.value
-                if (snap.zoneId != st.currentZone.id) return@collect
-                val converted = snap.items.mapNotNull { item ->
+                val snapNonNull = snap ?: return@collect
+                if (snapNonNull.zoneId != st.currentZone.id.toString()) return@collect
+                val converted = snapNonNull.items.mapNotNull { item ->
                     val spec = GameCatalog.monsters[item.specId] ?: return@mapNotNull null
                     ActiveEnemy(
                         uid = item.uid, spec = spec,
@@ -230,7 +231,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                         spawnX = item.x, spawnY = item.y,
                         hp = item.hp, maxHp = item.maxHp,
                         facing = Direction.entries.firstOrNull { it.name == item.facing } ?: Direction.DOWN,
-                        aiState = EnemyAnimState.entries.firstOrNull { it.name == item.aiState } ?: EnemyAnimState.IDLE,
+                        animState = EnemyAnimState.entries.firstOrNull { it.name == item.aiState } ?: EnemyAnimState.IDLE,
                         isDead = item.isDead,
                         respawnTimer = item.respawnTimer,
                         hurtFlash = item.hurtFlash
@@ -258,16 +259,18 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                             telegraphTimer = 0f, attackSwingTimer = 0f
                         )
                         val lf = mutableListOf<com.example.model.FloatingText>()
+                        val invCopy = st.inventory.toMutableList()
+                        val questsCopy = st.quests.toMutableMap()
                         val rw = handleEnemyDefeated(
-                            en.spec, st.inventory, st.quests, lf, en.x, en.y, st.settings.language,
+                            en.spec, invCopy, questsCopy, lf, en.x, en.y, st.settings.language,
                             if (st.currentZone == ZoneId.ENDLESS_DUNGEON) st.currentDungeonFloor else 0
                         )
                         lan.sendEnemyKilled(en.uid, ev.fromPeerId, rw.first, rw.second)
-                        st.copy(enemies = newEnemies, floats = (st.floats + lf).takeLast(64))
+                        st.copy(enemies = newEnemies, inventory = invCopy, quests = questsCopy, floatingTexts = (st.floatingTexts + lf).takeLast(64))
                     } else {
                         newEnemies[idx] = en.copy(
                             hp = rem, hurtFlash = 0.2f,
-                            basePhase = computeBossPhase(en.spec, rem, en.maxHp, en.bossPhase),
+                            bossPhase = computeBossPhase(en.spec, rem, en.maxHp, en.bossPhase),
                             animState = if (en.telegraphTimer > 0f) EnemyAnimState.ATTACK else EnemyAnimState.HIT
                         )
                         st.copy(enemies = newEnemies)
@@ -293,12 +296,12 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                             uid = en.uid, specId = en.spec.id,
                             x = en.x, y = en.y,
                             hp = en.hp, maxHp = en.maxHp,
-                            facing = en.facing.name, aiState = en.aiState.name,
+                            facing = en.facing.name, aiState = en.animState.name,
                             isDead = en.isDead, respawnTimer = en.respawnTimer,
                             hurtFlash = en.hurtFlash
                         )
                     }
-                    lan.sendEnemySnapshot(st.currentZone.id, items)
+                    lan.sendEnemySnapshot(st.currentZone.id.toString(), items)
                 }
             }
         }
