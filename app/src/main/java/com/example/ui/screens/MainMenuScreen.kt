@@ -38,7 +38,8 @@ fun MainMenuScreen(
     state: GameUiState,
     onOpenSettings: () -> Unit,
     onOpenBestiary: () -> Unit,
-    onOpenCredits: () -> Unit
+    onOpenCredits: () -> Unit,
+    onOpenMultiplayer: () -> Unit
 ) {
     val lang = state.settings.language
     val isId = lang == AppLanguage.ID
@@ -218,6 +219,20 @@ fun MainMenuScreen(
                         modifier = Modifier.fillMaxWidth(),
                         testTagName = "menu_join_lan"
                     )
+                    PixelButton(
+
+                        text = "MULTIPLAYER",
+
+                        icon = Icons.Filled.Public,
+
+                        onClick = onOpenMultiplayer,
+
+                        modifier = Modifier.fillMaxWidth(),
+
+                        testTagName = "menu_multiplayer"
+
+                    )
+
                     PixelButton(
                         text = if (isId) "Bestiarium" else "Bestiary",
                         icon = Icons.Filled.MenuBook,

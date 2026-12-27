@@ -23,6 +23,7 @@ import com.example.model.AppScreen
 import com.example.model.CraftingStation
 import com.example.ui.screens.*
 import com.example.ui.theme.IronFightTheme
+import com.example.multiplayer.ui.MultiplayerScreen
 import kotlin.math.abs
 
 class MainActivity : ComponentActivity() {
@@ -189,6 +190,7 @@ fun IronFightRoot(viewModel: GameViewModel) {
     var menuShowSettings by remember { mutableStateOf(false) }
     var menuShowBestiary by remember { mutableStateOf(false) }
     var menuShowCredits by remember { mutableStateOf(false) }
+    var showMultiplayer by remember { mutableStateOf(false) }
     var craftStationOverride by remember { mutableStateOf(CraftingStation.BLACKSMITH) }
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -211,7 +213,13 @@ fun IronFightRoot(viewModel: GameViewModel) {
                         menuShowSettings = false
                         menuShowBestiary = false
                         menuShowCredits = true
-                    }
+                    },
+            onOpenMultiplayer = {
+                menuShowSettings = false
+                menuShowBestiary = false
+                menuShowCredits = false
+                showMultiplayer = true
+            }
                 )
 
                 if (menuShowSettings) {
@@ -233,7 +241,10 @@ fun IronFightRoot(viewModel: GameViewModel) {
                         language = state.settings.language,
                         onClose = { menuShowCredits = false }
                     )
-                }
+                } else if (showMultiplayer) {
+            BackHandler { showMultiplayer = false }
+            MultiplayerScreen(onClose = { showMultiplayer = false })
+        }
             }
 
             AppScreen.CHARACTER_CREATION -> {
