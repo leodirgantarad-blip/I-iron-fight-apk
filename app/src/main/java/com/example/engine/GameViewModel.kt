@@ -224,7 +224,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 val snapNonNull = snap ?: return@collect
                 if (snapNonNull.zoneId != st.currentZone.id.toString()) return@collect
                 val converted = snapNonNull.items.mapNotNull { item ->
-                    val spec = GameCatalog.monsters[item.specId] ?: return@mapNotNull null
+                    val spec = GameCatalog.monsters.values.firstOrNull { it.id.toString() == item.specId } ?: return@mapNotNull null
                     ActiveEnemy(
                         uid = item.uid, spec = spec,
                         x = item.x, y = item.y,
@@ -293,7 +293,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                     val st = _uiState.value
                     val items = st.enemies.map { en ->
                         EnemySnapItem(
-                            uid = en.uid, specId = en.spec.id,
+                            uid = en.uid, specId = en.spec.id.toString(),
                             x = en.x, y = en.y,
                             hp = en.hp, maxHp = en.maxHp,
                             facing = en.facing.name, aiState = en.animState.name,
