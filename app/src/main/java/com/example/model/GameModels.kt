@@ -582,6 +582,7 @@ enum class ControlMode {
 
 enum class EffectQuality(val labelEn: String, val labelId: String) {
     HIGH("High", "Tinggi"),
+    VERY_HIGH("Very High", "Sangat Tinggi"),
     MEDIUM("Medium", "Sedang"),
     LOW("Low", "Rendah")
 }

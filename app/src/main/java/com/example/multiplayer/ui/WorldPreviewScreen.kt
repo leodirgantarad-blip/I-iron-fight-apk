@@ -57,7 +57,7 @@ import kotlin.math.roundToInt
 
 private const val TILE_DP = 36
 private const val FRAME_MS = 120L
-private const val STEP_MS = 130L
+private const val STEP_MS = 667L
 private const val STICK_DEAD_ZONE = 0.3f
 private const val STICK_RADIUS_DP = 44
 private const val KNOB_DP = 40

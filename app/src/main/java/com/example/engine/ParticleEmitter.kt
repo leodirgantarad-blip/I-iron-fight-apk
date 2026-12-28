@@ -40,14 +40,14 @@ import kotlin.random.Random
 object ParticleEmitter {
 
     fun maxActiveParticles(quality: EffectQuality): Int = when (quality) {
-        EffectQuality.HIGH -> 220
+        EffectQuality.HIGH, EffectQuality.VERY_HIGH -> 220
         EffectQuality.MEDIUM -> 110
         EffectQuality.LOW -> 36
     }
 
     private fun scaleCount(base: Int, quality: EffectQuality): Int {
         val factor = when (quality) {
-            EffectQuality.HIGH -> 1.0f
+            EffectQuality.HIGH, EffectQuality.VERY_HIGH -> 1.0f
             EffectQuality.MEDIUM -> 0.55f
             EffectQuality.LOW -> 0.25f
         }
@@ -416,7 +416,7 @@ object ParticleEmitter {
         when (quality) {
             EffectQuality.LOW -> return emptyList()
             EffectQuality.MEDIUM -> if (tickCounter % 2L != 0L) return emptyList()
-            EffectQuality.HIGH -> Unit
+            EffectQuality.HIGH, EffectQuality.VERY_HIGH -> Unit
         }
         val color = when (proj.element) {
             ElementType.FIRE -> if (tickCounter % 2L == 0L) FireMid else UiShadow

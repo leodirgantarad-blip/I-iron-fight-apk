@@ -178,6 +178,7 @@ fun SettingsScreen(
                             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
                                 EffectQuality.entries.forEach { quality ->
                                     val label = when (quality) {
+                                        EffectQuality.VERY_HIGH -> "Very High"
                                         EffectQuality.HIGH -> "High"
                                         EffectQuality.MEDIUM -> "Medium"
                                         EffectQuality.LOW -> "Low"
@@ -193,6 +194,7 @@ fun SettingsScreen(
                             }
                             Text(
                                 text = when (s.effectQuality) {
+                                    EffectQuality.VERY_HIGH -> if (isId) "Very High: Partikel terpadat (30), animasi air lebih halus, guncangan layar penuh." else "Very High: Densest particles (30), smoother water animation, full screen shake."
                                     EffectQuality.HIGH -> if (isId) "High: Partikel penuh (20), animasi air/obor aktif, guncangan layar penuh." else "High: Full particles (20), animated water/torches, full screen shake."
                                     EffectQuality.MEDIUM -> if (isId) "Medium: Partikel sedang (8), animasi aktif, guncangan ringan." else "Medium: Balanced particles (8), animated tiles, light screen shake."
                                     EffectQuality.LOW -> if (isId) "Low: Tanpa partikel latar & guncangan, optimal untuk FPS stabil." else "Low: Ambient particles & screen shake disabled for maximum FPS."

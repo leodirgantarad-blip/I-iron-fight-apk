@@ -1385,7 +1385,7 @@ val rem = (en.hp - dmg).coerceAtLeast(0)
                 }
             }
             val shakeAmt = if (!hitAny) 0f else when (s.settings.effectQuality) {
-                EffectQuality.HIGH -> 2.8f
+                EffectQuality.HIGH, EffectQuality.VERY_HIGH -> 2.8f
                 EffectQuality.MEDIUM -> 1.4f
                 EffectQuality.LOW -> 0f
             }
@@ -1529,7 +1529,7 @@ val rem = (en.hp - dmg).coerceAtLeast(0)
         }
 
         val skillShake = when (s.settings.effectQuality) {
-            EffectQuality.HIGH -> if (skill.powerMultiplier > 0f) 3.8f else 0f
+            EffectQuality.HIGH, EffectQuality.VERY_HIGH -> if (skill.powerMultiplier > 0f) 3.8f else 0f
             EffectQuality.MEDIUM -> if (skill.powerMultiplier > 0f) 1.8f else 0f
             EffectQuality.LOW -> 0f
         }

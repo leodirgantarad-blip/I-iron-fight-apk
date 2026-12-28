@@ -127,7 +127,7 @@ fun GameHudScreen(
             val endCol = ((camX + viewW) / 32f).toInt().coerceAtMost(activeWidth - 1)
             val startRow = (camY / 32f).toInt().coerceAtLeast(0)
             val endRow = ((camY + viewH) / 32f).toInt().coerceAtMost(activeHeight - 1)
-            val waterAnimVariant = if (quality == EffectQuality.LOW) 0 else ((state.tickCounter / 10L) % 6L).toInt()
+            val waterAnimVariant = if (quality == EffectQuality.LOW) 0 else ((state.tickCounter / (if (quality == EffectQuality.VERY_HIGH) 6L else 10L)) % 6L).toInt()
             val fxAnimVariant = if (quality == EffectQuality.LOW) 0 else ((state.tickCounter / 14L) % 6L).toInt()
 
             // Draw Tiles (nearest-neighbor FilterQuality.None, seam-free integer spans)
@@ -325,9 +325,11 @@ fun GameHudScreen(
 
             // Draw Active VFX (scaled by EffectQuality)
             val vfxListToDraw = when (quality) {
+                EffectQuality.VERY_HIGH -> state.vfxList
                 EffectQuality.HIGH -> state.vfxList
                 EffectQuality.MEDIUM -> state.vfxList.takeLast(10)
                 EffectQuality.LOW -> state.vfxList.takeLast(4)
+                else -> state.vfxList.takeLast(10)
             }
             vfxListToDraw.forEach { vfx ->
                 val f = ((vfx.timer / vfx.duration) * 4f).toInt().coerceIn(0, 3)
@@ -399,9 +401,11 @@ fun GameHudScreen(
 
             // Ambient Environment Pixel Particles (scaled by EffectQuality)
             val ambientCount = when (quality) {
+                EffectQuality.VERY_HIGH -> 30
                 EffectQuality.HIGH -> 20
                 EffectQuality.MEDIUM -> 8
                 EffectQuality.LOW -> 0
+                else -> 0
             }
             if (ambientCount > 0 && interior == null) {
                 val particleColor = when (state.currentZone) {
@@ -416,7 +420,7 @@ fun GameHudScreen(
                     val baseY = ((i * 47.7f + tSec * (8f + (i % 4) * 3f) + cos(tSec + i) * 6f) % viewH.coerceAtLeast(64f))
                     val sx = (baseX * pixelScale).roundToInt().toFloat()
                     val sy = (baseY * pixelScale).roundToInt().toFloat()
-                    val pSize = if (quality == EffectQuality.HIGH && i % 3 == 0) 2.5f * pixelScale else 1.8f * pixelScale
+                    val pSize = if ((quality == EffectQuality.HIGH || quality == EffectQuality.VERY_HIGH) && i % 3 == 0) 2.5f * pixelScale else 1.8f * pixelScale
                     drawRect(
                         color = particleColor,
                         topLeft = Offset(sx, sy),
