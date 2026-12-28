@@ -1,0 +1,61 @@
+{
+ "id": "gua_serigala",
+ "name": "Gua Serigala",
+ "type": "DUNGEON",
+ "biome": "DARK",
+ "width": 25,
+ "height": 25,
+ "pvp": false,
+ "safe": false,
+ "defaultSpawnX": 12,
+ "defaultSpawnY": 16,
+ "portals": [
+  {
+   "toZoneId": "rimba_forest",
+   "portalX": 12,
+   "portalY": 24,
+   "targetX": 30,
+   "targetY": 1,
+   "name": "Keluar ke Hutan Rimba"
+  }
+ ],
+ "spawns": [
+  {
+   "specId": "forest_wolf",
+   "count": 6,
+   "tier": 2
+  },
+  {
+   "specId": "goblin",
+   "count": 4,
+   "tier": 2
+  }
+ ],
+ "tiles": [
+  "YYYYYYYYYYYYYYYYYYYYYYYYY",
+  "YYYYYYYYYYYYYYYYYYYYYYYYY",
+  "YYYYYYYYYYYYYYYYXXXXXXYYY",
+  "YYYYYYYYYYYYYYYYXXXBXXYYY",
+  "YYYYYYYYYYYYYYYYXXXXXXYYY",
+  "YYYYYYYYYYYYYYYYXXXXXXYYY",
+  "YYYYYXXXXXXXXXXXXXXXXXYYY",
+  "YYYYYXLXXXXXXXXXLXXXXXYYY",
+  "YYYYYXXXXXXXXXXXXXYXYYYYY",
+  "YYYYYXXXXXXXXXXXXXYXYYYYY",
+  "YYYYYXXXXXXXXXXXXXYXYYYYY",
+  "YYYYYXXXXXXXXXXXXXYXYYYYY",
+  "YYYYYXXXXXXXXXXXXXXXYYYYY",
+  "YYYYYXXXXXXXXXXXXXYYYYYYY",
+  "YYYYYXXXXXXXXXXXXXYYYYYYY",
+  "YYYYYXXXXXXXXXXXXXYYYYYYY",
+  "YYYYYXXXXXXXXXXXXXYYYYYYY",
+  "YYYYYXLXXXXXXXXXLXYYYYYYY",
+  "YYYYYXXXXXXXXXXXXXYYYYYYY",
+  "YYYYYYYYYYYYXYYYYYYYYYYYY",
+  "YYYYYYYYYYYYXYYYYYYYYYYYY",
+  "YYYYYYYYYYYYXYYYYYYYYYYYY",
+  "YYYYYYYYYYYYXYYYYYYYYYYYY",
+  "YYYYYYYYYYYYXYYYYYYYYYYYY",
+  "YYYYYYYYYYYYPYYYYYYYYYYYY"
+ ]
+}

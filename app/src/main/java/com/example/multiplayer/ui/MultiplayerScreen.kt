@@ -52,7 +52,7 @@ private val RegionOptions = listOf(
 )
 
 @Composable
-fun MultiplayerScreen(onClose: () -> Unit) {
+fun MultiplayerScreen(onClose: () -> Unit, onOpenWorldPreview: (() -> Unit)? = null) {
     var stage by remember { mutableStateOf(MultiplayerStage.WELCOME) }
     var username by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
@@ -137,7 +137,8 @@ fun MultiplayerScreen(onClose: () -> Unit) {
                     MultiplayerStage.LOBBY -> LobbyStage(
                         username = username.ifBlank { "Player" },
                         regionCode = selectedRegion ?: "ASIA",
-                        onClose = onClose
+                        onClose = onClose,
+                        onOpenWorldPreview = onOpenWorldPreview
                     )
                 }
             }
@@ -240,7 +241,7 @@ private fun RegionStage(selected: String?, onSelect: (String) -> Unit, onContinu
 }
 
 @Composable
-private fun LobbyStage(username: String, regionCode: String, onClose: () -> Unit) {
+private fun LobbyStage(username: String, regionCode: String, onClose: () -> Unit, onOpenWorldPreview: (() -> Unit)?) {
     Text(text = "LOBBY", style = MaterialTheme.typography.titleMedium, color = UiGold, fontWeight = FontWeight.Bold)
     Text(text = "Selamat datang, $username", style = MaterialTheme.typography.bodyMedium, color = UiCream)
     Text(text = "Region: $regionCode", style = MaterialTheme.typography.labelSmall, color = UiCream)
@@ -248,6 +249,12 @@ private fun LobbyStage(username: String, regionCode: String, onClose: () -> Unit
         text = "M2 (backend Ktor) belum tersambung.\nIni placeholder untuk uji UI.\nOffline mode tetap aman.",
         style = MaterialTheme.typography.labelSmall,
         color = UiCream
+    )
+    PixelButton(
+        text = "WORLD PREVIEW",
+        onClick = { onOpenWorldPreview?.invoke() },
+        modifier = Modifier.fillMaxWidth(),
+        testTagName = "mp_lobby_world_preview"
     )
     PixelButton(text = "Keluar", onClick = onClose, modifier = Modifier.fillMaxWidth(), testTagName = "mp_lobby_close")
 }

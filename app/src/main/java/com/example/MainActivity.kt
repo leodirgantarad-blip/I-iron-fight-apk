@@ -24,6 +24,7 @@ import com.example.model.CraftingStation
 import com.example.ui.screens.*
 import com.example.ui.theme.IronFightTheme
 import com.example.multiplayer.ui.MultiplayerScreen
+import com.example.multiplayer.ui.WorldPreviewScreen
 import kotlin.math.abs
 
 class MainActivity : ComponentActivity() {
@@ -191,6 +192,7 @@ fun IronFightRoot(viewModel: GameViewModel) {
     var menuShowBestiary by remember { mutableStateOf(false) }
     var menuShowCredits by remember { mutableStateOf(false) }
     var showMultiplayer by remember { mutableStateOf(false) }
+    var showWorldPreview by remember { mutableStateOf(false) }
     var craftStationOverride by remember { mutableStateOf(CraftingStation.BLACKSMITH) }
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -241,9 +243,15 @@ fun IronFightRoot(viewModel: GameViewModel) {
                         language = state.settings.language,
                         onClose = { menuShowCredits = false }
                     )
-                } else if (showMultiplayer) {
+                } else if (showWorldPreview) {
+            BackHandler { showWorldPreview = false }
+            WorldPreviewScreen(startZoneId = "ars_village", onClose = { showWorldPreview = false })
+        } else if (showMultiplayer) {
             BackHandler { showMultiplayer = false }
-            MultiplayerScreen(onClose = { showMultiplayer = false })
+            MultiplayerScreen(
+                onClose = { showMultiplayer = false },
+                onOpenWorldPreview = { showWorldPreview = true }
+            )
         }
             }
 
