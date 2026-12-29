@@ -20,17 +20,17 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v3
+      - name: Setup Gradle 8.10
+        uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: 8.10
+          gradle-version: '8.10'
+
+      - name: Verifikasi versi
+        run: gradle --version
 
       - name: Build fat jar
         working-directory: backend
-        run: |
-          gradle wrapper --gradle-version 8.10
-          ./gradlew buildFatJar --no-daemon
-          ls -lh build/libs/
+        run: gradle buildFatJar --no-daemon --stacktrace
 
       - name: Upload jar artifact
         uses: actions/upload-artifact@v4
