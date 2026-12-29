@@ -1,0 +1,40 @@
+name: Build Backend Fat Jar
+
+on:
+  push:
+    branches: [main, feat/backend-m2]
+    paths:
+      - 'backend/**'
+      - '.github/workflows/backend-build.yml'
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: 8.10
+
+      - name: Build fat jar
+        working-directory: backend
+        run: |
+          gradle wrapper --gradle-version 8.10
+          ./gradlew buildFatJar --no-daemon
+          ls -lh build/libs/
+
+      - name: Upload jar artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ironfight-backend-jar
+          path: backend/build/libs/*.jar
+          retention-days: 30
