@@ -1,7 +1,6 @@
 package com.ironfight.server.util
 
 import io.ktor.server.application.ApplicationCall
-import io.ktor.server.request.origin
 import io.lettuce.core.RedisClient
 import io.lettuce.core.api.StatefulRedisConnection
 import kotlinx.coroutines.Dispatchers
@@ -61,5 +60,5 @@ fun clientIp(call: ApplicationCall, trustProxy: Boolean): String {
             ?.takeIf { it.isNotEmpty() }
             ?.let { return it }
     }
-    return call.request.origin.remoteHost
+    return call.request.local.remoteHost
 }
