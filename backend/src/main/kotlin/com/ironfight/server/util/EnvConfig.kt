@@ -1,5 +1,7 @@
 package com.ironfight.server.util
 
+import java.io.File
+
 /** Konfigurasi runtime. Semua nilai rahasia dibaca dari env; toString tidak menampilkan secret. */
 class AppConfig(
     val port: Int,
@@ -23,7 +25,24 @@ class AppConfig(
 object EnvConfig {
     private const val MIN_JWT_SECRET_BYTES = 32
 
-    fun load(env: (String) -> String? = { name -> System.getenv(name) }): AppConfig {
+    private val dotenvCache: Map<String, String> by lazy { readDotEnv() }
+
+    private fun readDotEnv(file: File = File(".env")): Map<String, String> {
+        if (!file.isFile) return emptyMap()
+        return try {
+            file.readLines()
+                .map { it.trim() }
+                .filter { it.isNotEmpty() && !it.startsWith("#") && it.contains("=") }
+                .associate { line ->
+                    val idx = line.indexOf('=')
+                    val k = line.substring(0, idx).trim()
+                    val v = line.substring(idx + 1).trim()
+                    k to v
+                }
+        } catch (_: Throwable) { emptyMap() }
+    }
+
+    fun load(env: (String) -> String? = { name -> System.getenv(name) ?: System.getProperty(name) ?: dotenvCache[name] }): AppConfig {
         fun optional(name: String): String? = env(name)?.trim()?.takeIf { it.isNotEmpty() }
         fun required(name: String): String =
             optional(name) ?: throw IllegalStateException("Environment variable wajib tidak diisi: $name")
