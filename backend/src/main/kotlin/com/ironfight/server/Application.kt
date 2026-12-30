@@ -16,13 +16,18 @@ import io.ktor.server.application.ApplicationStopped
 import io.ktor.server.application.install
 import io.ktor.server.plugins.calllogging.CallLogging
 import io.ktor.server.netty.EngineMain
+import io.ktor.server.engine.embeddedServer
+import io.ktor.server.netty.Netty
 import java.time.Duration
 import org.slf4j.LoggerFactory
 
 private val logger = LoggerFactory.getLogger("com.ironfight.server.Application")
 
 fun main(args: Array<String>) {
-    EngineMain.main(args)
+    val config = EnvConfig.load()
+    embeddedServer(Netty, port = config.port, host = "0.0.0.0") {
+        module()
+    }.start(wait = true)
 }
 
 /** Dipanggil oleh Ktor lewat application.conf (ktor.application.modules). */
