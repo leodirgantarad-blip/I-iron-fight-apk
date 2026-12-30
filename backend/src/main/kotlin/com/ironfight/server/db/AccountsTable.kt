@@ -1,6 +1,7 @@
 package com.ironfight.server.db
 
 import org.jetbrains.exposed.sql.Table
+import org.jetbrains.exposed.sql.javatime.timestamp
 
 /** Tabel accounts (lihat V1__init.sql). */
 object AccountsTable : Table("accounts") {

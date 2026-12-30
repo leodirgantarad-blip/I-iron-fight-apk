@@ -17,6 +17,9 @@ import io.ktor.server.application.install
 import io.ktor.server.plugins.calllogging.CallLogging
 import io.ktor.server.netty.EngineMain
 import java.time.Duration
+import org.slf4j.LoggerFactory
+
+private val logger = LoggerFactory.getLogger("com.ironfight.server.Application")
 
 fun main(args: Array<String>) {
     EngineMain.main(args)
@@ -26,7 +29,7 @@ fun main(args: Array<String>) {
 fun Application.module() {
     // Fail fast: EnvConfig melempar kalau variabel wajib kosong atau JWT_SECRET terlalu pendek.
     val config = EnvConfig.load()
-    log.info("Memulai IRON FIGHT backend region=${config.region} port=${config.port}")
+    logger.info("Memulai IRON FIGHT backend region=${config.region} port=${config.port}")
 
     val dataSource = initDatabase(config)
     val redis = RedisStore(config.redisUrl)

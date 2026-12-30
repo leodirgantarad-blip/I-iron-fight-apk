@@ -1,6 +1,7 @@
 package com.ironfight.server.db
 
 import org.jetbrains.exposed.sql.Table
+import org.jetbrains.exposed.sql.javatime.timestamp
 
 /** Tabel refresh_tokens. Hanya hash SHA-256 token yang disimpan. */
 object RefreshTokensTable : Table("refresh_tokens") {
