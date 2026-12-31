@@ -10,7 +10,7 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.contentType
 
-/** Endpoint /auth/* dan /me. Semua suspend, hasil dibungkus Result. */
+/** Endpoint /auth/... dan /me. Semua suspend, hasil dibungkus Result. */
 class AuthApi(private val client: HttpClient) {
 
     suspend fun register(username: String, password: String): Result<AuthResponse> = apiCall {
