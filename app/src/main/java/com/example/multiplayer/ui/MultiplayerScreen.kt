@@ -69,7 +69,11 @@ private object MultiplayerMemory {
 private val USERNAME_REGEX = Regex("^[a-zA-Z0-9_]{3,24}$")
 
 @Composable
-fun MultiplayerScreen(onClose: () -> Unit, onOpenWorldPreview: (() -> Unit)? = null) {
+fun MultiplayerScreen(
+    onClose: () -> Unit,
+    onOpenWorldPreview: (() -> Unit)? = null,
+    onPlayOnline: (() -> Unit)? = null
+) {
     val context = LocalContext.current
     val repo = remember(context) { AuthRepository(AuthApi(ApiClient.http()), TokenStorage(context)) }
     val regionApi = remember { RegionApi(ApiClient.http()) }
@@ -293,6 +297,7 @@ fun MultiplayerScreen(onClose: () -> Unit, onOpenWorldPreview: (() -> Unit)? = n
                         regionCode = selectedRegion ?: "-",
                         loading = loading,
                         onOpenWorldPreview = onOpenWorldPreview,
+                        onPlayOnline = onPlayOnline,
                         onLogout = { doLogout() },
                         onClose = onClose
                     )
@@ -453,6 +458,7 @@ private fun LobbyStage(
     regionCode: String,
     loading: Boolean,
     onOpenWorldPreview: (() -> Unit)?,
+    onPlayOnline: (() -> Unit)?,
     onLogout: () -> Unit,
     onClose: () -> Unit
 ) {
@@ -465,6 +471,12 @@ private fun LobbyStage(
         color = UiCream
     )
     if (loading) LoadingRow("Memproses...")
+    PixelButton(
+        text = "PLAY ONLINE",
+        onClick = { onPlayOnline?.invoke() },
+        modifier = Modifier.fillMaxWidth(),
+        testTagName = "mp_lobby_play_online"
+    )
     PixelButton(
         text = "WORLD PREVIEW",
         onClick = { onOpenWorldPreview?.invoke() },

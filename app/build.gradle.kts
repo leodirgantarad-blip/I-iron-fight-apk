@@ -136,6 +136,7 @@ dependencies {
   // M2b: Ktor client + kotlinx.serialization untuk API backend (multiplayer/api)
   implementation(libs.ktor.client.core)
   implementation(libs.ktor.client.okhttp)
+  implementation(libs.ktor.client.websockets)
   implementation(libs.ktor.client.content.negotiation)
   implementation(libs.ktor.serialization.kotlinx.json)
   implementation(libs.kotlinx.serialization.json)
