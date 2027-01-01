@@ -5,6 +5,8 @@ import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.plugins.websocket.DefaultClientWebSocketSession
 import io.ktor.client.plugins.websocket.WebSockets
 import io.ktor.client.plugins.websocket.webSocket
+import io.ktor.client.request.header
+import io.ktor.http.HttpHeaders
 import io.ktor.websocket.Frame
 import io.ktor.websocket.readText
 import kotlinx.coroutines.CancellationException
@@ -63,7 +65,10 @@ class OnlineWorldClient(
         }
         http = client
         try {
-            client.webSocket("$baseWsUrl/world?token=$token") {
+            client.webSocket(
+                urlString = "$baseWsUrl/world",
+                request = { header(HttpHeaders.Authorization, "Bearer $token") }
+            ) {
                 session = this
                 sendJson(JoinMessage(zoneId = zoneId))
                 for (frame in incoming) {

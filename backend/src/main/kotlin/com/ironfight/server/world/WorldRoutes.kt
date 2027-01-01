@@ -1,6 +1,7 @@
 package com.ironfight.server.world
 
 import com.ironfight.server.auth.JwtConfig
+import io.ktor.http.HttpHeaders
 import io.ktor.server.routing.Route
 import io.ktor.server.websocket.DefaultWebSocketServerSession
 import io.ktor.server.websocket.webSocket
@@ -27,7 +28,9 @@ fun Route.worldRoutes(jwt: JwtConfig) {
 }
 
 internal suspend fun DefaultWebSocketServerSession.worldSession(jwt: JwtConfig) {
-    val principal = call.request.queryParameters["token"]?.let { jwt.verifyAccessToken(it) }
+    val token = bearerToken(call.request.headers[HttpHeaders.Authorization])
+        ?: call.request.queryParameters["token"] // fallback untuk client lama
+    val principal = token?.let { jwt.verifyAccessToken(it) }
     if (principal == null) {
         log.warn("WS /world ditolak: token tidak valid")
         outgoing.send(Frame.Text(encodeServer(ErrorMessage("invalid_token", "Token tidak valid atau kedaluwarsa"))))
@@ -66,6 +69,12 @@ internal suspend fun DefaultWebSocketServerSession.worldSession(jwt: JwtConfig) 
         session.outChannel.close()
         pump.cancel()
     }
+}
+
+/** "Bearer <jwt>" -> <jwt>. Null jika header kosong atau bukan Bearer. */
+private fun bearerToken(header: String?): String? {
+    if (header == null || !header.startsWith("Bearer ", ignoreCase = true)) return null
+    return header.substring(7).trim().ifEmpty { null }
 }
 
 /** Mengembalikan false kalau koneksi harus ditutup. */
