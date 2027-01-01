@@ -29,8 +29,6 @@ data class HealthResponse(val status: String, val region: String)
 
 fun Application.configureRouting(services: AppServices) {
     install(WebSockets) {
-        pingPeriod = 15.seconds
-        timeout = 30.seconds
         maxFrameSize = 16_384L
         masking = false
     }
