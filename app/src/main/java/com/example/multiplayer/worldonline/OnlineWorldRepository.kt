@@ -1,5 +1,7 @@
 package com.example.multiplayer.worldonline
 
+import kotlinx.serialization.encodeToString
+
 import android.content.Context
 import com.example.model.Direction
 import com.example.model.PlayerAnimState
