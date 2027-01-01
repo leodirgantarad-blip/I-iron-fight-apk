@@ -24,7 +24,6 @@ import com.example.model.CraftingStation
 import com.example.ui.screens.*
 import com.example.ui.theme.IronFightTheme
 import com.example.multiplayer.ui.MultiplayerScreen
-import com.example.multiplayer.ui.WorldPreviewScreen
 import com.example.multiplayer.worldonline.ui.WorldOnlineScreen
 import kotlin.math.abs
 
@@ -193,7 +192,6 @@ fun IronFightRoot(viewModel: GameViewModel) {
     var menuShowBestiary by remember { mutableStateOf(false) }
     var menuShowCredits by remember { mutableStateOf(false) }
     var showMultiplayer by remember { mutableStateOf(false) }
-    var showWorldPreview by remember { mutableStateOf(false) }
     var showWorldOnline by remember { mutableStateOf(false) }
     var craftStationOverride by remember { mutableStateOf(CraftingStation.BLACKSMITH) }
 
@@ -245,9 +243,6 @@ fun IronFightRoot(viewModel: GameViewModel) {
                         language = state.settings.language,
                         onClose = { menuShowCredits = false }
                     )
-                } else if (showWorldPreview) {
-            BackHandler { showWorldPreview = false }
-            WorldPreviewScreen(startZoneId = "ars_village", onClose = { showWorldPreview = false })
         } else if (showWorldOnline) {
             BackHandler { showWorldOnline = false }
             WorldOnlineScreen(zoneId = "ars_village", onClose = { showWorldOnline = false })
@@ -255,7 +250,6 @@ fun IronFightRoot(viewModel: GameViewModel) {
             BackHandler { showMultiplayer = false }
             MultiplayerScreen(
                 onClose = { showMultiplayer = false },
-                onOpenWorldPreview = { showWorldPreview = true },
                 onPlayOnline = { showWorldOnline = true }
             )
         }

@@ -71,7 +71,6 @@ private val USERNAME_REGEX = Regex("^[a-zA-Z0-9_]{3,24}$")
 @Composable
 fun MultiplayerScreen(
     onClose: () -> Unit,
-    onOpenWorldPreview: (() -> Unit)? = null,
     onPlayOnline: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
@@ -296,7 +295,6 @@ fun MultiplayerScreen(
                         username = account?.username ?: "Player",
                         regionCode = selectedRegion ?: "-",
                         loading = loading,
-                        onOpenWorldPreview = onOpenWorldPreview,
                         onPlayOnline = onPlayOnline,
                         onLogout = { doLogout() },
                         onClose = onClose
@@ -457,7 +455,6 @@ private fun LobbyStage(
     username: String,
     regionCode: String,
     loading: Boolean,
-    onOpenWorldPreview: (() -> Unit)?,
     onPlayOnline: (() -> Unit)?,
     onLogout: () -> Unit,
     onClose: () -> Unit
@@ -476,12 +473,6 @@ private fun LobbyStage(
         onClick = { onPlayOnline?.invoke() },
         modifier = Modifier.fillMaxWidth(),
         testTagName = "mp_lobby_play_online"
-    )
-    PixelButton(
-        text = "WORLD PREVIEW",
-        onClick = { onOpenWorldPreview?.invoke() },
-        modifier = Modifier.fillMaxWidth(),
-        testTagName = "mp_lobby_world_preview"
     )
     PixelButton(text = "Logout", onClick = onLogout, enabled = !loading, modifier = Modifier.fillMaxWidth(), testTagName = "mp_lobby_logout")
     PixelButton(text = "Kembali", onClick = onClose, enabled = !loading, modifier = Modifier.fillMaxWidth(), testTagName = "mp_lobby_close")
