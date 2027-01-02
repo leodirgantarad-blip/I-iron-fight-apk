@@ -61,3 +61,98 @@
 - Format map JSON backward-compatible dengan zona lama
 - Tidak ada drawCircle/ellipse baru di sprite/tile
 - Semua perubahan besar via branch + commit kecil
+
+## Wishlist Update (dari pemain, 2026-01-02)
+
+### Dungeon overhaul
+- Bioma dungeon (bukan cuma dark)
+- Monster khas per bioma
+- Bos setiap 10 lantai
+- Max floor 100-200, dungeon khusus bisa infinite
+- Bos berbeda per lantai (bukan repeat)
+- Mob baru massal
+- Trap system (memorizable, deadly/non-deadly)
+
+### Job system (server)
+- Messenger (teleport 10dtk setelah ambil surat di mail facility)
+- Blacksmith, Farmer, Petani, Medic, dll
+- Mail facility di kota/serikat
+- Skill khusus per job
+
+### Currency
+- Gold (patokan), Silver, Copper (3-tier)
+- Diamond coin (event/top-up only)
+- Skill book (rare, >3 gold = 1300 silver = 4000 copper)
+
+### Age + Academy + Role system
+- Age 1 saat spawn pertama, tanpa basic skill
+- Akademi kota (staff admin, kadang user jadi guru)
+- Study sampai age 5 → exam → pilih role
+- Role tanpa akademi (Messenger, dll) — just pick job
+- Extra role: berserker, dll
+- Settings menu: penjelasan game
+- Raja + bandit role (kompleks)
+
+### Skill tree rework
+- Skill tree per role (no cross-role)
+- Skill book untuk unlock outside-role
+
+### House + Inn + Tax
+- Inn setiap kota/desa (multi-lantai)
+- Player house permanent
+- Tax 16 hari, 2x unpaid → evict
+- House tax < inn tax
+- TCOTT job: 60% inn discount lifetime + gerobak
+
+### Item + NPC + Cosmetics
+- Special items + normal items
+- NPC walking, dating, side quest, shop
+- HD clothing purchase
+- Horse shop (mounts only)
+- TCOTT (The Carrier of the Traveler) job
+- Character quality update (HD)
+- Abandoned huts (rest spots)
+- Persistent position (keluar game → spawn tetap di posisi terakhir)
+
+### Mystery chunks
+- Cracked earth, corpses, monsters
+- Story + mystery
+
+### Iron City (Knight of Iron)
+- Megacity AoT-scale
+- Shops, facilities, kingdom, military, hospital, inn, adventure guild
+- Mail center, associations, empty houses, inns, bars
+- Dark alleys (gambling), homeless NPCs, church
+- Isekai anime themes in one giant chunk
+
+### Kota ENVY (Ancient Gods' Feast)
+- Ruined fortresses, skulls, strong monsters + small
+- Center castle → enter → Pecahan Laplace super buffed (atk/speed/mp/hp, 50 players not enough)
+- Portal entry warning "Return to your origin if you want to live" (2x)
+- After enter: must kill 100 monsters to escape
+- Server locked; die = spawn in city with gold/equipment lost, start from zero
+- Win = return home
+
+### Marriage
+- Wedding venue + player-to-player marriage
+
+### Race system
+- Dwarf, Human, Demon, Elf, Beast
+- Different passive skills, can level
+
+### PK (Player Kill)
+- Kill/steal other player
+- Required: forest chunk or biome far from village/city
+
+### Supporter role
+- Like mage; buff self+team, heal team
+- 1 attack: element magic shot (fire, water, earth, rock)
+- Sometimes strong, sometimes weak
+
+### Leaderboard
+- City board, top 50-1 displayed
+- Dungeon completion / boss kill / achievement speed
+
+### Abandoned huts
+- Rest spots in forest/near village/city/dungeon
+- Persistent position (player position saved on exit)
