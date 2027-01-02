@@ -170,7 +170,6 @@ jobs:
 
       - name: Publish Release APK to GitHub Releases
         if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
-        continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -178,8 +177,21 @@ jobs:
           APK_PATH="${{ steps.build_apk.outputs.out_dir }}/${{ steps.build_apk.outputs.apk_name }}"
           SHA_PATH="${APK_PATH}.sha256"
           TAG="v${APP_VERSION}-build.${{ github.run_number }}"
-          gh release create "$TAG" "$APK_PATH" "$SHA_PATH" \
-            --target "${{ github.sha }}" \
-            --title "IRON FIGHT v${APP_VERSION} (Build #${{ github.run_number }})" \
-            --notes "Release APK build (non-debuggable, APK Signature Scheme v2 + v3) for IRON FIGHT v${APP_VERSION}. Jika Google Play Protect memunculkan pemindaian aplikasi baru di Android 13-16, pilih Pindai / Tetap Instal." \
-            --latest
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$APK_PATH" "$SHA_PATH" --clobber
+          else
+            gh release create "$TAG" "$APK_PATH" "$SHA_PATH" \
+              --target "${{ github.sha }}" \
+              --title "IRON FIGHT v${APP_VERSION} (Build #${{ github.run_number }})" \
+              --notes "Release APK build (non-debuggable, APK Signature Scheme v2 + v3) for IRON FIGHT v${APP_VERSION}. Jika Google Play Protect memunculkan pemindaian aplikasi baru di Android 13-16, pilih Pindai / Tetap Instal." \
+              --latest
+          fi
+
+          DOWNLOAD_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/$(basename "$APK_PATH")"
+          {
+            echo "## APK siap diunduh"
+            echo
+            echo "[Unduh APK](${DOWNLOAD_URL})"
+            echo
+            echo "[Unduh checksum](${DOWNLOAD_URL}.sha256)"
+          } >> "$GITHUB_STEP_SUMMARY"
