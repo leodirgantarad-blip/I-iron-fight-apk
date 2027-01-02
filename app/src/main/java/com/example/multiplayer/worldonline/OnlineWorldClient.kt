@@ -59,9 +59,7 @@ class OnlineWorldClient(
         val out: SendChannel<Incoming> = channel
         val client = HttpClient(OkHttp) {
             install(WebSockets) {
-                pingIntervalMillis = PING_INTERVAL_MS
-                maxFrameSize = MAX_FRAME_BYTES
-            }
+                pingIntervalMillis = PING_INTERVAL_MS}
         }
         http = client
         try {
@@ -116,7 +114,6 @@ class OnlineWorldClient(
 
     private companion object {
         const val PING_INTERVAL_MS = 15_000L
-        const val MAX_FRAME_BYTES = 16_384L
     }
 }
 
