@@ -60,7 +60,6 @@ class OnlineWorldClient(
         val client = HttpClient(OkHttp) {
             install(WebSockets) {
                 pingIntervalMillis = PING_INTERVAL_MS
-                maxFrameSize = MAX_FRAME_BYTES
             }
         }
         http = client
