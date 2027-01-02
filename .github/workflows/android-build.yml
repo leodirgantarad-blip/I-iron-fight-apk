@@ -60,7 +60,10 @@ jobs:
           SECRET_KS_B64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
           SECRET_STORE_PASS: ${{ secrets.STORE_PASSWORD }}
           SECRET_KEY_PASS: ${{ secrets.KEY_PASSWORD }}
+          SECRET_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
         run: |
+          KEY_ALIAS="${SECRET_KEY_ALIAS:-upload}"
+
           if [ ! -f debug.keystore ]; then
             if [ -f debug.keystore.base64 ]; then
               tr -d '\r\n' < debug.keystore.base64 | base64 -d > debug.keystore
@@ -88,7 +91,7 @@ jobs:
               -keystore "$RELEASE_KS" \
               -storepass "$GENERATED_PASS" \
               -keypass "$GENERATED_PASS" \
-              -alias ${{ secrets.KEY_ALIAS }} \
+              -alias "$KEY_ALIAS" \
               -keyalg RSA -keysize 2048 -validity 10000 \
               -dname "CN=IRON FIGHT, OU=Release, O=IRON FIGHT, L=Jakarta, C=ID"
             STORE_PASS="$GENERATED_PASS"
@@ -96,6 +99,7 @@ jobs:
           fi
 
           echo "KEYSTORE_PATH=$RELEASE_KS" >> "$GITHUB_ENV"
+          echo "KEY_ALIAS=$KEY_ALIAS" >> "$GITHUB_ENV"
           echo "STORE_PASSWORD=$STORE_PASS" >> "$GITHUB_ENV"
           echo "KEY_PASSWORD=$KEY_PASS" >> "$GITHUB_ENV"
 
@@ -137,7 +141,7 @@ jobs:
 
           "$APKSIGNER" sign \
             --ks "$KEYSTORE_PATH" \
-            --ks-key-alias ${{ secrets.KEY_ALIAS }} \
+            --ks-key-alias "$KEY_ALIAS" \
             --ks-pass "env:STORE_PASSWORD" \
             --key-pass "env:KEY_PASSWORD" \
             --v2-signing-enabled true \
