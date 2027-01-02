@@ -6,7 +6,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
 /**
- * Parser kontrak WS /world (LOCKED, sama dengan backend M3).
+ * Parser kontrak WS /world (LOCKED, sama dengan backend M3/M3.5b).
  * Json { ignoreUnknownKeys = true; encodeDefaults = true } agar field `type` ikut terkirim.
  */
 val OnlineJson: Json = Json {
@@ -36,6 +36,12 @@ data class ChatSendMessage(
     val type: String = "chat",
     val channel: String,
     val text: String
+)
+
+@Serializable
+data class AttackMessage(
+    val type: String = "attack",
+    val mobId: String
 )
 
 @Serializable
@@ -108,6 +114,70 @@ data class ChatMessage(
     @SerialName("fromLevel") val fromLevel: Int = 1,
     val text: String,
     val ts: Long
+)
+
+/** Data mob (dipakai di mobs_snapshot, mob_spawn, dan zone_changed). Tanpa field `type`. */
+@Serializable
+data class MobDto(
+    val id: String,
+    val specId: String,
+    val x: Float,
+    val y: Float,
+    val hp: Int,
+    val maxHp: Int,
+    val facing: String = "DOWN",
+    val state: String = "IDLE"
+)
+
+@Serializable
+data class MobsSnapshotMessage(
+    val type: String = "mobs_snapshot",
+    val mobs: List<MobDto> = emptyList()
+)
+
+@Serializable
+data class MobSpawnMessage(
+    val type: String = "mob_spawn",
+    val mob: MobDto
+)
+
+@Serializable
+data class MobUpdateMessage(
+    val type: String = "mob_update",
+    val id: String,
+    val x: Float,
+    val y: Float,
+    val hp: Int,
+    val facing: String = "DOWN",
+    val state: String = "IDLE"
+)
+
+@Serializable
+data class MobDamagedMessage(
+    val type: String = "mob_damaged",
+    val id: String,
+    val hp: Int,
+    val byId: String,
+    val dmg: Int = 0
+)
+
+@Serializable
+data class MobDiedMessage(
+    val type: String = "mob_died",
+    val id: String,
+    val killerId: String,
+    val xp: Int = 0,
+    val gold: Int = 0
+)
+
+@Serializable
+data class ZoneChangedMessage(
+    val type: String = "zone_changed",
+    val zoneId: String,
+    val x: Float,
+    val y: Float,
+    val players: List<PlayerDto> = emptyList(),
+    val mobs: List<MobDto> = emptyList()
 )
 
 @Serializable

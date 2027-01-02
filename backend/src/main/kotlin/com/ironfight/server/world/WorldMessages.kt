@@ -45,6 +45,10 @@ data class ChatRequest(
 ) : ClientMessage
 
 @Serializable
+@SerialName("attack")
+data class AttackRequest(val mobId: String = "") : ClientMessage
+
+@Serializable
 @SerialName("leave")
 data object LeaveRequest : ClientMessage
 
@@ -53,7 +57,7 @@ data object LeaveRequest : ClientMessage
 @Serializable
 sealed interface ServerMessage
 
-/** Data pemain untuk players_snapshot (tanpa field "type"). */
+/** Data pemain untuk players_snapshot dan zone_changed (tanpa field "type"). */
 @Serializable
 data class PlayerView(
     val id: String,
@@ -63,6 +67,19 @@ data class PlayerView(
     val y: Double,
     val facing: String,
     val anim: String
+)
+
+/** Data mob untuk mobs_snapshot, mob_spawn, dan zone_changed (tanpa field "type"). */
+@Serializable
+data class MobView(
+    val id: String,
+    val specId: String,
+    val x: Double,
+    val y: Double,
+    val hp: Int,
+    val maxHp: Int,
+    val facing: String,
+    val state: String
 )
 
 @Serializable
@@ -113,6 +130,53 @@ data class ServerChat(
     val fromLevel: Int,
     val text: String,
     val ts: Long
+) : ServerMessage
+
+@Serializable
+@SerialName("mobs_snapshot")
+data class MobsSnapshot(val mobs: List<MobView>) : ServerMessage
+
+@Serializable
+@SerialName("mob_spawn")
+data class MobSpawn(val mob: MobView) : ServerMessage
+
+@Serializable
+@SerialName("mob_update")
+data class MobUpdate(
+    val id: String,
+    val x: Double,
+    val y: Double,
+    val hp: Int,
+    val facing: String,
+    val state: String
+) : ServerMessage
+
+@Serializable
+@SerialName("mob_damaged")
+data class MobDamaged(
+    val id: String,
+    val hp: Int,
+    val byId: String,
+    val dmg: Int
+) : ServerMessage
+
+@Serializable
+@SerialName("mob_died")
+data class MobDied(
+    val id: String,
+    val killerId: String,
+    val xp: Int,
+    val gold: Int
+) : ServerMessage
+
+@Serializable
+@SerialName("zone_changed")
+data class ZoneChanged(
+    val zoneId: String,
+    val x: Double,
+    val y: Double,
+    val players: List<PlayerView>,
+    val mobs: List<MobView>
 ) : ServerMessage
 
 @Serializable

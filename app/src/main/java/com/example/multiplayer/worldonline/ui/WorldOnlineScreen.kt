@@ -2,6 +2,8 @@ package com.example.multiplayer.worldonline.ui
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -23,6 +25,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -35,8 +38,11 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
@@ -44,6 +50,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -52,6 +59,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.model.Direction
 import com.example.model.GameCatalog
@@ -63,6 +72,7 @@ import com.example.model.TileType
 import com.example.multiplayer.world.WorldZoneDef
 import com.example.multiplayer.world.WorldZoneRegistry
 import com.example.multiplayer.worldonline.ChatEntry
+import com.example.multiplayer.worldonline.OnlineMob
 import com.example.multiplayer.worldonline.OnlineWorldRepository
 import com.example.pixel.PixelArtAtlas
 import com.example.ui.components.PixelButton
@@ -71,6 +81,7 @@ import com.example.ui.components.PixelSpriteView
 import com.example.ui.theme.UiCream
 import com.example.ui.theme.UiGold
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.math.max
@@ -87,12 +98,20 @@ private const val PLAYER_RADIUS = 0.3f
 private const val STICK_DEAD = 0.2f
 private const val SNAP_DISTANCE = 1f
 private const val LERP_MS = 100f
+private const val MOB_SNAP_TILES = 3f
+private const val CULL_BUFFER_TILES = 2f
 private const val SWIPE_CLOSE_PX = 60f
 private const val MAX_CHAT_CHARS = 300
+private const val ATTACK_ANIM_MS = 200L
+private const val ATTACK_BUTTON_DP = 64
+private const val ATTACK_RANGE_TILES = 2.5f
+private const val HP_BAR_HEIGHT_DP = 4
+private val BRONZE = Color(0xFFB87333)
 
 /**
- * Layar dunia online (M3 client). Gerak lokal di sini; posisi dikirim ke server lewat repository.
- * Pemain lain diinterpolasi ke posisi target. Chat LOCAL/GLOBAL lewat panel bawah.
+ * Layar dunia online. Gerak lokal di sini; posisi dikirim ke server lewat repository.
+ * Pemain dan mob lain diinterpolasi ke posisi target. Chat LOCAL/GLOBAL lewat panel bawah.
+ * Zona mengikuti state.zoneId: saat zone_changed, tilemap, kamera, dan posisi ikut berganti.
  */
 @Composable
 fun WorldOnlineScreen(zoneId: String = "ars_village", onClose: () -> Unit) {
@@ -103,10 +122,14 @@ fun WorldOnlineScreen(zoneId: String = "ars_village", onClose: () -> Unit) {
         onDispose { repo.dispose() }
     }
     val state by repo.state.collectAsStateWithLifecycle()
-    val zone = WorldZoneRegistry.get(zoneId)
+    // Zona aktif: dari server (setelah welcome/zone_changed), atau zona awal sebelum itu.
+    val activeZoneId = state.zoneId ?: zoneId
+    val zone = WorldZoneRegistry.get(activeZoneId)
+    val currentZone by rememberUpdatedState(zone)
     val density = LocalDensity.current
     val radiusPx = with(density) { STICK_RADIUS_DP.dp.toPx() }
     val snackbar = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
 
     var spawned by remember { mutableStateOf(false) }
     var px by remember { mutableFloatStateOf(0f) }
@@ -117,6 +140,7 @@ fun WorldOnlineScreen(zoneId: String = "ars_village", onClose: () -> Unit) {
     var stickY by remember { mutableFloatStateOf(0f) }
     var knob by remember { mutableStateOf(Offset.Zero) }
     var tick by remember { mutableIntStateOf(0) }
+    var attackUntilMs by remember { mutableLongStateOf(0L) }
     var chatOpen by remember { mutableStateOf(false) }
     var channel by remember { mutableStateOf("LOCAL") }
     var chatText by remember { mutableStateOf("") }
@@ -149,6 +173,14 @@ fun WorldOnlineScreen(zoneId: String = "ars_village", onClose: () -> Unit) {
         }
     }
 
+    // Ganti zona (zone_changed): kamera dan pemain lokal langsung ke posisi baru dari server.
+    LaunchedEffect(state.zoneId) {
+        if (spawned && state.zoneId != null) {
+            px = state.myX
+            py = state.myY
+        }
+    }
+
     // Koreksi dari server (rollback). Echo normal selisihnya kecil, jadi tidak men-snap.
     LaunchedEffect(state.myX, state.myY) {
         if (spawned && (abs(state.myX - px) > SNAP_DISTANCE || abs(state.myY - py) > SNAP_DISTANCE)) {
@@ -165,14 +197,15 @@ fun WorldOnlineScreen(zoneId: String = "ars_village", onClose: () -> Unit) {
     }
 
     // Loop gerak per frame: joystick -> posisi float -> collision per sumbu -> kirim ke server.
-    LaunchedEffect(zoneId) {
+    // Diulang saat zona berganti, dengan zona terbaru dari currentZone.
+    LaunchedEffect(activeZoneId) {
         var last = 0L
         var wasMoving = false
         while (true) {
             withFrameNanos { now ->
                 val dt = if (last == 0L) 0f else ((now - last) / 1_000_000_000f).coerceAtMost(0.1f)
                 last = now
-                val z = zone
+                val z = currentZone
                 if (spawned && z != null) {
                     val len = sqrt(stickX * stickX + stickY * stickY)
                     val isMoving = len >= STICK_DEAD
@@ -206,7 +239,7 @@ fun WorldOnlineScreen(zoneId: String = "ars_village", onClose: () -> Unit) {
                 modifier = Modifier.align(Alignment.Center).padding(16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Text(text = "Zona tidak ditemukan: $zoneId", color = UiCream)
+                Text(text = "Zona tidak ditemukan: $activeZoneId", color = UiCream)
                 Spacer(modifier = Modifier.height(12.dp))
                 PixelButton(
                     text = "BACK",
@@ -225,6 +258,9 @@ fun WorldOnlineScreen(zoneId: String = "ars_village", onClose: () -> Unit) {
             // Kamera: pusat tile pemain lokal berada di tengah layar.
             val camX = maxWidth / 2 - tileDp * px - tileDp / 2
             val camY = maxHeight / 2 - tileDp * py - tileDp / 2
+            // Setengah lebar/tinggi layar dalam satuan tile, untuk culling mob.
+            val halfTilesX = maxWidth / tileDp / 2f
+            val halfTilesY = maxHeight / tileDp / 2f
 
             Canvas(modifier = Modifier.fillMaxSize()) {
                 val t = tileDp.toPx()
@@ -249,8 +285,29 @@ fun WorldOnlineScreen(zoneId: String = "ars_village", onClose: () -> Unit) {
                 }
             }
 
-            // Pemain lain: posisi lerp dari prev -> target selama ~100 ms.
+            // Mob: posisi lerp dari prev -> target. Mob DEAD tidak dirender. Di luar layar + buffer dilewati.
             val nowMs = System.currentTimeMillis()
+            state.mobs.values.forEach { mob ->
+                if (mob.isDead) return@forEach
+                val snap = abs(mob.x - mob.prevX) > MOB_SNAP_TILES || abs(mob.y - mob.prevY) > MOB_SNAP_TILES
+                val t = if (snap) 1f else ((nowMs - mob.lastUpdateAt) / LERP_MS).coerceIn(0f, 1f)
+                val rx = mob.prevX + (mob.x - mob.prevX) * t
+                val ry = mob.prevY + (mob.y - mob.prevY) * t
+                if (abs(rx - px) > halfTilesX + CULL_BUFFER_TILES || abs(ry - py) > halfTilesY + CULL_BUFFER_TILES) {
+                    return@forEach
+                }
+                WorldMobSprite(
+                    mob = mob,
+                    x = rx,
+                    y = ry,
+                    tick = tick,
+                    camX = camX,
+                    camY = camY,
+                    tileDp = tileDp
+                )
+            }
+
+            // Pemain lain: posisi lerp dari prev -> target selama ~100 ms.
             state.players.values.forEach { p ->
                 val t = ((nowMs - p.lastUpdateAt) / LERP_MS).coerceIn(0f, 1f)
                 val rx = p.prevX + (p.x - p.prevX) * t
@@ -268,22 +325,41 @@ fun WorldOnlineScreen(zoneId: String = "ars_village", onClose: () -> Unit) {
                 )
             }
 
-            // Pemain lokal.
+            // Pemain lokal. Anim ATTACK selama ATTACK_ANIM_MS setelah tombol ATK ditekan.
+            val attacking = nowMs < attackUntilMs
             WorldPlayerSprite(
                 label = "Kamu",
                 x = px,
                 y = py,
                 dir = facing,
-                anim = if (moving) PlayerAnimState.WALK else PlayerAnimState.IDLE,
+                anim = when {
+                    attacking -> PlayerAnimState.ATTACK
+                    moving -> PlayerAnimState.WALK
+                    else -> PlayerAnimState.IDLE
+                },
                 tick = tick,
                 camX = camX,
                 camY = camY,
                 tileDp = tileDp
             )
 
+            // Overlay loading sampai welcome diterima. Ditaruh sebelum tombol BACK agar BACK tetap bisa ditekan.
+            if (!spawned) {
+                Column(
+                    modifier = Modifier.fillMaxSize().background(Color(0xCC0E0A06)),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    CircularProgressIndicator(color = UiGold)
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(text = "Memuat zona...", color = UiCream)
+                }
+            }
+
+            val aliveMobs = state.mobs.values.count { !it.isDead }
             PixelPanel(modifier = Modifier.align(Alignment.TopCenter).padding(top = 8.dp)) {
                 Text(
-                    text = "${zone.name.uppercase()} · ${if (state.connected) "ONLINE" else "MENYAMBUNG"} · ${state.players.size + 1} pemain",
+                    text = "${zone.name.uppercase()} · ${if (state.connected) "ONLINE" else "MENYAMBUNG"} · ${state.players.size + 1} pemain · $aliveMobs mob",
                     color = UiGold,
                     fontWeight = FontWeight.Bold
                 )
@@ -363,6 +439,19 @@ fun WorldOnlineScreen(zoneId: String = "ars_village", onClose: () -> Unit) {
                 )
             }
 
+            AttackButton(
+                onClick = {
+                    val target = repo.nearestMob(ATTACK_RANGE_TILES)
+                    if (target == null) {
+                        scope.launch { snackbar.showSnackbar("Tidak ada musuh di dekatmu") }
+                    } else {
+                        attackUntilMs = System.currentTimeMillis() + ATTACK_ANIM_MS
+                        repo.sendAttack(target.id)
+                    }
+                },
+                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 12.dp, bottom = 72.dp)
+            )
+
             PixelButton(
                 text = if (chatOpen) "TUTUP" else "CHAT",
                 onClick = { chatOpen = !chatOpen },
@@ -375,6 +464,77 @@ fun WorldOnlineScreen(zoneId: String = "ars_village", onClose: () -> Unit) {
                 modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp)
             )
         }
+    }
+}
+
+@Composable
+private fun WorldMobSprite(
+    mob: OnlineMob,
+    x: Float,
+    y: Float,
+    tick: Int,
+    camX: Dp,
+    camY: Dp,
+    tileDp: Dp
+) {
+    val spec = GameCatalog.monsterMap[mob.specId]
+    val label = spec?.nameId ?: mob.specId
+    val sprite = PixelArtAtlas.getMonsterSprite(
+        monsterId = mob.specId,
+        frame = tick,
+        bossPhase = 1,
+        animState = mob.animState,
+        facing = mob.facing
+    )
+    val left = camX + tileDp * x
+    val top = camY + tileDp * y
+    val ratio = if (mob.maxHp > 0) (mob.hp.toFloat() / mob.maxHp).coerceIn(0f, 1f) else 0f
+
+    PixelSpriteView(
+        bitmap = sprite,
+        contentDescription = label,
+        modifier = Modifier.offset(x = left, y = top).size(tileDp)
+    )
+    // HP bar: hijau di hp penuh, merah saat hampir habis.
+    Box(modifier = Modifier.offset(x = left, y = top - 8.dp).width(tileDp)) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(HP_BAR_HEIGHT_DP.dp)
+                .background(Color(0xFF000000))
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxWidth(ratio)
+                .height(HP_BAR_HEIGHT_DP.dp)
+                .background(lerp(Color(0xFFE53935), Color(0xFF43A047), ratio))
+        )
+    }
+    Box(
+        modifier = Modifier.offset(x = left - tileDp, y = top - 20.dp).width(tileDp * 3),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = UiCream,
+            modifier = Modifier.background(Color(0x99000000)).padding(horizontal = 4.dp)
+        )
+    }
+}
+
+@Composable
+private fun AttackButton(onClick: () -> Unit, modifier: Modifier) {
+    Box(
+        modifier = modifier
+            .size(ATTACK_BUTTON_DP.dp)
+            .clip(CircleShape)
+            .background(BRONZE)
+            .border(2.dp, UiGold, CircleShape)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(text = "ATK", color = UiCream, fontWeight = FontWeight.Bold)
     }
 }
 

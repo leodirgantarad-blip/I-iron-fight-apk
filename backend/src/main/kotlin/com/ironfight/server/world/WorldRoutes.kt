@@ -20,7 +20,10 @@ private const val CHAT_MAX_LEN = 300
 private const val CHAT_WINDOW_MS = 5_000L
 private const val CHAT_MAX_IN_WINDOW = 3
 
-/** WS /world?token=<access JWT>. Token diverifikasi sekali saat koneksi dibuka. */
+/**
+ * WS /world. Token diverifikasi sekali saat koneksi dibuka.
+ * Utama: header `Authorization: Bearer <jwt>`. Fallback untuk client lama: query `?token=<jwt>`.
+ */
 fun Route.worldRoutes(jwt: JwtConfig) {
     webSocket("/world") {
         worldSession(jwt)
@@ -37,6 +40,8 @@ internal suspend fun DefaultWebSocketServerSession.worldSession(jwt: JwtConfig) 
         outgoing.send(Frame.Close(CloseReason(CloseReason.Codes.VIOLATED_POLICY, "unauthorized")))
         return
     }
+
+    WorldHub.ensureTicker()
 
     val session = Session(
         userId = principal.accountId,
@@ -96,6 +101,7 @@ private fun handleFrame(session: Session, text: String): Boolean {
             true
         }
         is ChatRequest -> onChat(session, message)
+        is AttackRequest -> onAttack(session, message.mobId)
         is LeaveRequest -> false
     }
 }
@@ -156,5 +162,11 @@ private fun onChat(session: Session, request: ChatRequest): Boolean {
     } else {
         WorldHub.broadcastToZone(WorldHub.zoneOf(session) ?: return true, out)
     }
+    return true
+}
+
+private fun onAttack(session: Session, mobId: String): Boolean {
+    val error = WorldHub.attack(session, mobId)
+    if (error != null) WorldHub.sendTo(session, ErrorMessage(error, "Serangan ditolak: $error"))
     return true
 }

@@ -24,6 +24,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlin.math.sqrt
 
 /**
  * Jembatan UI <-> OnlineWorldClient. Menyimpan OnlineWorldState di StateFlow.
@@ -46,6 +47,9 @@ class OnlineWorldRepository(context: Context) {
     private var lastMoveSentAt = 0L
     private var pendingMove: String? = null
     private var flushJob: Job? = null
+
+    private val attackLock = Any()
+    private var lastAttackSentAt = 0L
 
     private val outbox = Channel<String>(Channel.UNLIMITED)
 
@@ -120,6 +124,7 @@ class OnlineWorldRepository(context: Context) {
                     myX = msg.x,
                     myY = msg.y,
                     players = emptyMap(),
+                    mobs = emptyMap(),
                     errorMsg = null
                 )
             }
@@ -167,6 +172,48 @@ class OnlineWorldRepository(context: Context) {
                     isLocal = msg.channel == "LOCAL"
                 )
                 s.copy(chat = (s.chat + entry).takeLast(MAX_CHAT))
+            }
+            is Incoming.MobsSnapshot -> _state.update { s ->
+                s.copy(mobs = msg.mobs.associate { it.id to it.toOnlineMob(now) })
+            }
+            is Incoming.MobSpawn -> _state.update { s ->
+                s.copy(mobs = s.mobs + (msg.mob.id to msg.mob.toOnlineMob(now)))
+            }
+            is Incoming.MobUpdate -> _state.update { s ->
+                val old = s.mobs[msg.id] ?: return@update s
+                val moved = old.copy(
+                    prevX = old.x,
+                    prevY = old.y,
+                    x = msg.x,
+                    y = msg.y,
+                    hp = msg.hp,
+                    facing = parseFacing(msg.facing),
+                    animState = parseMobAnim(msg.state),
+                    state = msg.state,
+                    lastUpdateAt = now
+                )
+                s.copy(mobs = s.mobs + (msg.id to moved))
+            }
+            is Incoming.MobDamaged -> _state.update { s ->
+                val old = s.mobs[msg.id] ?: return@update s
+                s.copy(mobs = s.mobs + (msg.id to old.copy(hp = msg.hp)))
+            }
+            is Incoming.MobDied -> _state.update { s ->
+                val old = s.mobs[msg.id] ?: return@update s
+                val dead = old.copy(hp = 0, state = "DEAD", animState = parseMobAnim("IDLE"), deadAt = now)
+                s.copy(mobs = s.mobs + (msg.id to dead))
+            }
+            is Incoming.ZoneChanged -> _state.update { s ->
+                s.copy(
+                    zoneId = msg.zoneId,
+                    myX = msg.x,
+                    myY = msg.y,
+                    players = msg.players
+                        .filter { it.id != s.myId }
+                        .associate { it.id to it.toOnline(now) },
+                    mobs = msg.mobs.associate { it.id to it.toOnlineMob(now) },
+                    errorMsg = null
+                )
             }
             is Incoming.Error -> _state.update {
                 it.copy(
@@ -220,6 +267,41 @@ class OnlineWorldRepository(context: Context) {
         }
     }
 
+    /**
+     * Kirim serangan ke mob [mobId]. Throttle client-side 1 serangan tiap 500 ms.
+     * Mengembalikan false jika ditahan throttle.
+     */
+    fun sendAttack(mobId: String): Boolean {
+        synchronized(attackLock) {
+            val now = System.currentTimeMillis()
+            if (now - lastAttackSentAt < ATTACK_THROTTLE_MS) return false
+            lastAttackSentAt = now
+        }
+        val text = OnlineJson.encodeToString(AttackMessage(mobId = mobId))
+        return outbox.trySend(text).isSuccess
+    }
+
+    /**
+     * Mob terdekat yang masih hidup dalam [maxRange] tile dari posisi server (myX, myY).
+     * Null jika tidak ada.
+     */
+    fun nearestMob(maxRange: Float = 2.5f): OnlineMob? {
+        val s = _state.value
+        var best: OnlineMob? = null
+        var bestDist = Float.MAX_VALUE
+        for (mob in s.mobs.values) {
+            if (mob.isDead) continue
+            val dx = mob.x - s.myX
+            val dy = mob.y - s.myY
+            val dist = sqrt(dx * dx + dy * dy)
+            if (dist <= maxRange && dist < bestDist) {
+                best = mob
+                bestDist = dist
+            }
+        }
+        return best
+    }
+
     /** Kirim chat. channel: LOCAL atau GLOBAL. Teks dipangkas ke 300 karakter. */
     fun sendChat(channel: String, text: String) {
         val clean = text.trim()
@@ -271,8 +353,25 @@ class OnlineWorldRepository(context: Context) {
         prevY = y
     )
 
+    private fun MobDto.toOnlineMob(now: Long) = OnlineMob(
+        id = id,
+        specId = specId,
+        x = x,
+        y = y,
+        hp = hp,
+        maxHp = maxHp,
+        facing = parseFacing(facing),
+        animState = parseMobAnim(this.state),
+        state = this.state,
+        prevX = x,
+        prevY = y,
+        lastUpdateAt = now,
+        deadAt = if (this.state == "DEAD") now else 0L
+    )
+
     private companion object {
         const val MOVE_INTERVAL_MS = 100L
+        const val ATTACK_THROTTLE_MS = 500L
         const val MAX_CHAT = 50
         const val MAX_CHAT_CHARS = 300
     }

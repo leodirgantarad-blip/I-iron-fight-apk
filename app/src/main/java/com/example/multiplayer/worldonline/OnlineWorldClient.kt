@@ -33,6 +33,25 @@ sealed class Incoming {
         val text: String,
         val ts: Long
     ) : Incoming()
+    data class MobsSnapshot(val mobs: List<MobDto>) : Incoming()
+    data class MobSpawn(val mob: MobDto) : Incoming()
+    data class MobUpdate(
+        val id: String,
+        val x: Float,
+        val y: Float,
+        val hp: Int,
+        val facing: String,
+        val state: String
+    ) : Incoming()
+    data class MobDamaged(val id: String, val hp: Int, val byId: String, val dmg: Int) : Incoming()
+    data class MobDied(val id: String, val killerId: String, val xp: Int, val gold: Int) : Incoming()
+    data class ZoneChanged(
+        val zoneId: String,
+        val x: Float,
+        val y: Float,
+        val players: List<PlayerDto>,
+        val mobs: List<MobDto>
+    ) : Incoming()
     data class Error(val code: String, val message: String) : Incoming()
     data class Closed(val reason: String) : Incoming()
 }
@@ -138,6 +157,24 @@ internal fun decodeIncoming(text: String): Incoming? = try {
         }
         "chat" -> OnlineJson.decodeFromJsonElement(ChatMessage.serializer(), obj).let {
             Incoming.Chat(it.channel, it.fromId, it.fromName, it.fromLevel, it.text, it.ts)
+        }
+        "mobs_snapshot" -> Incoming.MobsSnapshot(
+            OnlineJson.decodeFromJsonElement(MobsSnapshotMessage.serializer(), obj).mobs
+        )
+        "mob_spawn" -> Incoming.MobSpawn(
+            OnlineJson.decodeFromJsonElement(MobSpawnMessage.serializer(), obj).mob
+        )
+        "mob_update" -> OnlineJson.decodeFromJsonElement(MobUpdateMessage.serializer(), obj).let {
+            Incoming.MobUpdate(it.id, it.x, it.y, it.hp, it.facing, it.state)
+        }
+        "mob_damaged" -> OnlineJson.decodeFromJsonElement(MobDamagedMessage.serializer(), obj).let {
+            Incoming.MobDamaged(it.id, it.hp, it.byId, it.dmg)
+        }
+        "mob_died" -> OnlineJson.decodeFromJsonElement(MobDiedMessage.serializer(), obj).let {
+            Incoming.MobDied(it.id, it.killerId, it.xp, it.gold)
+        }
+        "zone_changed" -> OnlineJson.decodeFromJsonElement(ZoneChangedMessage.serializer(), obj).let {
+            Incoming.ZoneChanged(it.zoneId, it.x, it.y, it.players, it.mobs)
         }
         "error" -> OnlineJson.decodeFromJsonElement(ErrorMessage.serializer(), obj).let {
             Incoming.Error(it.code, it.message)

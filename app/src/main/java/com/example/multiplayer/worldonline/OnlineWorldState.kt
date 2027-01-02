@@ -1,6 +1,7 @@
 package com.example.multiplayer.worldonline
 
 import com.example.model.Direction
+import com.example.model.EnemyAnimState
 import com.example.model.PlayerAnimState
 
 /** Pemain lain. prevX/prevY = posisi target sebelumnya, dipakai untuk lerp ~100ms. */
@@ -16,6 +17,28 @@ data class OnlinePlayer(
     val prevX: Float = x,
     val prevY: Float = y
 )
+
+/**
+ * Mob di zona. state (wire) ∈ IDLE|WALK|ATTACK|HIT|DEAD. animState = enum sprite hasil konversi state.
+ * prevX/prevY = posisi target sebelumnya, untuk lerp. deadAt = waktu saat mob mati (ms epoch), 0 jika hidup.
+ */
+data class OnlineMob(
+    val id: String,
+    val specId: String,
+    val x: Float,
+    val y: Float,
+    val hp: Int,
+    val maxHp: Int,
+    val facing: Direction = Direction.DOWN,
+    val animState: EnemyAnimState = EnemyAnimState.IDLE,
+    val state: String = "IDLE",
+    val prevX: Float = x,
+    val prevY: Float = y,
+    val lastUpdateAt: Long = 0L,
+    val deadAt: Long = 0L
+) {
+    val isDead: Boolean get() = state == "DEAD" || hp <= 0
+}
 
 data class ChatEntry(
     val channel: String,
@@ -35,6 +58,7 @@ data class OnlineWorldState(
     val facing: Direction = Direction.DOWN,
     val anim: PlayerAnimState = PlayerAnimState.IDLE,
     val players: Map<String, OnlinePlayer> = emptyMap(),
+    val mobs: Map<String, OnlineMob> = emptyMap(),
     val chat: List<ChatEntry> = emptyList(),
     val errorMsg: String? = null,
     /** true jika token ditolak dan refresh gagal -> UI harus logout ke WELCOME. */
@@ -60,4 +84,12 @@ internal fun animToWire(anim: PlayerAnimState): String = when (anim) {
     PlayerAnimState.ATTACK -> "ATTACK"
     PlayerAnimState.HURT -> "HIT"
     else -> "IDLE"
+}
+
+/** Wire state mob -> EnemyAnimState. DEAD tidak punya frame sendiri, jatuh ke IDLE (mob DEAD tidak dirender). */
+internal fun parseMobAnim(raw: String): EnemyAnimState = when (raw) {
+    "WALK" -> EnemyAnimState.WALK
+    "ATTACK" -> EnemyAnimState.ATTACK
+    "HIT" -> EnemyAnimState.HIT
+    else -> EnemyAnimState.IDLE
 }
