@@ -1,7 +1,7 @@
 package com.ironfight.server.world
 
 /**
- * Statistik mob per specId. specId harus cocok dengan spawns[].specId di resources/world/*.json.
+ * Statistik mob per specId. specId harus cocok dengan spawns[].specId di resources/world/....json.
  * speed dalam tile/detik.
  */
 object MobCatalog {
