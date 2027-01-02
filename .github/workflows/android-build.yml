@@ -88,7 +88,7 @@ jobs:
               -keystore "$RELEASE_KS" \
               -storepass "$GENERATED_PASS" \
               -keypass "$GENERATED_PASS" \
-              -alias upload \
+              -alias ${{ secrets.KEY_ALIAS }} \
               -keyalg RSA -keysize 2048 -validity 10000 \
               -dname "CN=IRON FIGHT, OU=Release, O=IRON FIGHT, L=Jakarta, C=ID"
             STORE_PASS="$GENERATED_PASS"
@@ -137,7 +137,7 @@ jobs:
 
           "$APKSIGNER" sign \
             --ks "$KEYSTORE_PATH" \
-            --ks-key-alias upload \
+            --ks-key-alias ${{ secrets.KEY_ALIAS }} \
             --ks-pass "env:STORE_PASSWORD" \
             --key-pass "env:KEY_PASSWORD" \
             --v2-signing-enabled true \
